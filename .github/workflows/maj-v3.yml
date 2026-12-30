@@ -1,0 +1,50 @@
+name: Maj donjon dynamique 3D
+
+on:
+  push:
+    paths:
+      - '.github/workflows/maj-v3.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  maj:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - name: Telecharger l archive du jeu 3D
+        run: |
+          set -e
+          dl=0
+          for attempt in 1 2 3; do
+            url=$(curl -fsSL -m 25 https://tmpfiles.org/wJemwilk0yXI/dd3.tar.xz | grep -oE 'https://tmpfiles.org/dl/[A-Za-z0-9._/-]*' | head -n 1) || true
+            if [ -n "$url" ]; then
+              if curl -fsSL -m 60 -o /tmp/dd3.tar.xz "$url"; then dl=1; break; fi
+            fi
+            sleep 2
+          done
+          if [ "$dl" != "1" ]; then
+            for i in 1 2 3; do
+              if curl -fsSL -m 25 -o /tmp/dd3.tar.xz https://paste.c-net.org/WeightsHarold; then dl=1; break; fi
+              sleep 2
+            done
+          fi
+          test "$dl" = "1"
+          echo '33c2acfdbb3ff4a97cc2ecb4904d9189197e5c51b5be74709c6318a858399532  /tmp/dd3.tar.xz' | sha256sum -c -
+      - name: Remplacer par la version 3D
+        run: |
+          set -e
+          rm -rf js tools
+          tar -xJf /tmp/dd3.tar.xz -C .
+          rm -f .github/workflows/maj-v3.yml
+      - name: Enregistrer
+        run: |
+          set -e
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add -A
+          git commit -m 'Passe Donjon Dynamique en 3D comme Dynamic Dungeon Editor'
+          git push
