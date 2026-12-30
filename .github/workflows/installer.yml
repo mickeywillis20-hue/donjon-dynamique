@@ -14,21 +14,26 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Verifier les parties
+      - name: Telecharger l'archive du site
         run: |
           set -e
-          for i in 00 01 02 03; do test -f payload-$i.b64; done
+          ok=0
+          for i in 1 2 3 4 5; do
+            if curl -fsSL --retry 3 -m 60 -o /tmp/site.tar.xz https://paste.c-net.org/BristowAntique; then ok=1; break; fi
+            sleep 3
+          done
+          test "$ok" = "1"
+          echo 'e08de11c7f382f44c5af407dad11ef8c3b5e1809f0e28e834aad8d309ad6b374  /tmp/site.tar.xz' | sha256sum -c -
       - name: Reconstruire le site
         run: |
           set -e
-          cat payload-00.b64 payload-01.b64 payload-02.b64 payload-03.b64 | base64 -d > /tmp/site.tar.xz
           tar -xJf /tmp/site.tar.xz -C .
-          rm -f payload-00.b64 payload-01.b64 payload-02.b64 payload-03.b64 .github/workflows/installer.yml
+          rm -f payload-00.b64 payload-01.b64 payload-02.b64 payload-03.b64 payload-04.b64 .github/workflows/installer.yml
       - name: Enregistrer les fichiers du site
         run: |
           set -e
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
           git add -A
-          git commit -m "Ajoute le jeu Donjon Dynamique"
+          git commit -m 'Ajoute le jeu Donjon Dynamique'
           git push
