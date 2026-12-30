@@ -7,7 +7,8 @@ Même moteur, même monde et même interface que Dynamic Dungeon Editor, avec un
 - Le chevalier marche au joystick ; la caméra tourne au doigt.
 - **Jeu** : ramasse la clé 🔑, ouvre les coffres 🧰 (dont un coffre verrouillé 🔐), prends l'or 💰, évite les pièges 🪤, bats les monstres avec l'épée (bouton ⚔️) et vaincs l'ogre 👹 : la herse ⛓️ se lève et la sortie 🌀 s'ouvre. Victoire, défaite, vie, clés, or.
 - **Éditeur** (bouton ✏️ Éditeur) : déplace librement chaque élément (monstres, coffres, clés, pièges, herse, sortie, arbres, rochers, murs, tours, donjon, portail, vitraux, phares, dragons, lanternes, statues) : sélection au toucher, glisser sur le plan, rotation, hauteur, échelle, ajout et suppression. Une lanterne sélectionnée montre sa **lumière** : couleur (9 pastilles), rayon, intensité. Elle éclaire vraiment autour d'elle et vacille.
-- La carte éditée est sauvegardée automatiquement dans le téléphone (localStorage). Rien n'est envoyé sur Internet.
+- **Deux donjons** (bouton 🗺️ 1/2 › en haut) : **Le Château** (l'ogre gardien 👹) et **La Crypte de l'Améthyste** (le roi squelette ☠️, un géant d'os couronné). Chacun a sa carte, son boss, sa herse, sa sortie et sa propre sauvegarde.
+- Chaque carte éditée est sauvegardée automatiquement dans le téléphone (localStorage). Rien n'est envoyé sur Internet.
 - Réglage de qualité **Auto / Bas / Moyen / Haut** ; en **Haut**, tous les effets graphiques sont actifs.
 
 ## Les effets graphiques

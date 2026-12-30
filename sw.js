@@ -1,5 +1,5 @@
 // Service worker de Donjon Dynamique : garde l'appli hors ligne (y compris Three.js depuis le CDN).
-const CACHE_NAME = "julu-donjon-dynamique-v3";
+const CACHE_NAME = "julu-donjon-dynamique-v4";
 const THREE_URL = "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js";
 
 const ASSETS = [

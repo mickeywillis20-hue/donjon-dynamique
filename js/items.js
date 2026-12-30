@@ -119,6 +119,56 @@ export function createItem(type, M) {
       g.userData.anim = { armR, kind: 'ogre' };
       break;
     }
+    case 'roiSquelette': {
+      // géant d'os couronné, cape pourpre et grande épée
+      const kLeg = geo('kingLeg', () => { const c = new THREE.CylinderGeometry(0.13, 0.16, 1.45, 7); c.translate(0, 0.72, 0); return c; });
+      add(g, kLeg, M.bone, -0.32, 0.05, 0);
+      add(g, kLeg, M.bone, 0.32, 0.05, 0);
+      add(g, geo('kingFoot', () => new THREE.BoxGeometry(0.34, 0.16, 0.56)), M.bone, -0.32, 0.08, 0.12);
+      add(g, geo('kingFoot', () => new THREE.BoxGeometry(0.34, 0.16, 0.56)), M.bone, 0.32, 0.08, 0.12);
+      const knee = geo('kingKnee', () => new THREE.SphereGeometry(0.17, 8, 7));
+      add(g, knee, M.bone, -0.32, 0.78, 0.04);
+      add(g, knee, M.bone, 0.32, 0.78, 0.04);
+      add(g, geo('kingPelvis', () => new THREE.BoxGeometry(0.86, 0.32, 0.44)), M.bone, 0, 1.52, 0);
+      add(g, geo('kingSpine', () => new THREE.CylinderGeometry(0.13, 0.15, 1.2, 7)), M.bone, 0, 2.3, 0);
+      for (let i = 0; i < 5; i++) {
+        const sc = 1.05 - i * 0.07;
+        add(g, geo('kingRib', () => new THREE.TorusGeometry(0.42, 0.065, 6, 12, Math.PI * 1.15)), M.bone, 0, 1.98 + i * 0.19, 0, Math.PI / 2, 0, 0.35, sc, sc, 1);
+      }
+      add(g, geo('kingSh', () => new THREE.BoxGeometry(1.44, 0.2, 0.36)), M.bone, 0, 3.0, 0);
+      // bras gauche
+      const kArm = geo('kingArm', () => { const c = new THREE.CylinderGeometry(0.1, 0.12, 1.3, 7); c.translate(0, -0.65, 0); return c; });
+      add(g, kArm, M.bone, -0.82, 2.92, 0, 0, 0, 0.22);
+      add(g, knee, M.bone, -1.02, 2.24, 0);
+      add(g, kArm, M.bone, -1.05, 2.16, 0, 0, 0, 0.12);
+      // bras droit + grande épée
+      const armR = new THREE.Group(); armR.position.set(0.82, 2.92, 0); g.add(armR);
+      add(armR, kArm, M.bone, 0, 0, 0);
+      const sword = new THREE.Group(); sword.position.set(0, -1.28, 0.06); sword.rotation.x = -1.2; armR.add(sword);
+      add(sword, geo('kingBlade', () => { const b = new THREE.BoxGeometry(0.2, 2.0, 0.08); b.translate(0, 1.12, 0); return b; }), M.trapMetal, 0, 0, 0);
+      add(sword, geo('kingTip', () => new THREE.ConeGeometry(0.14, 0.4, 4)), M.trapMetal, 0, 2.3, 0);
+      add(sword, geo('kingGuard', () => new THREE.BoxGeometry(0.76, 0.16, 0.2)), M.gold, 0, 0.08, 0);
+      add(sword, geo('kingGrip', () => new THREE.CylinderGeometry(0.075, 0.085, 0.62, 7)), M.leather, 0, -0.25, 0);
+      // crâne et mâchoire
+      add(g, geo('kingSkull', () => { const s2 = new THREE.SphereGeometry(0.5, 14, 12); s2.scale(1, 1.05, 1.08); return s2; }), M.bone, 0, 3.62, 0.04);
+      add(g, geo('kingJaw', () => new THREE.BoxGeometry(0.6, 0.24, 0.52)), M.bone, 0, 3.28, 0.14);
+      const sockK = geo('kingSocket', () => new THREE.SphereGeometry(0.14, 9, 7));
+      add(g, sockK, M.darkMetal, -0.2, 3.66, 0.44);
+      add(g, sockK, M.darkMetal, 0.2, 3.66, 0.44);
+      const eyeK = geo('kingEye', () => new THREE.SphereGeometry(0.075, 8, 6));
+      add(g, eyeK, M.eyeRed, -0.2, 3.66, 0.52);
+      add(g, eyeK, M.eyeRed, 0.2, 3.66, 0.52);
+      // couronne d'or sertie d'une améthyste
+      add(g, geo('kingCrownBand', () => new THREE.CylinderGeometry(0.46, 0.5, 0.2, 12, 1, true)), M.gold, 0, 4.12, 0.02);
+      const pointK = geo('kingCrownPoint', () => new THREE.ConeGeometry(0.085, 0.34, 5));
+      for (let i = 0; i < 8; i++) { const a = i / 8 * Math.PI * 2; add(g, pointK, M.gold, Math.sin(a) * 0.45, 4.34, 0.02 + Math.cos(a) * 0.45); }
+      add(g, geo('kingGem', () => new THREE.IcosahedronGeometry(0.1, 0)), M.gem, 0, 4.14, 0.5);
+      // cape pourpre
+      const capeK = add(g, geo('kingCape', () => { const pl = new THREE.PlaneGeometry(1.5, 2.3, 2, 3); pl.translate(0, -1.15, 0); return pl; }), M.clothDark, 0, 3.0, -0.28, 0.14, 0, 0);
+      capeK.material = M.clothDark.clone(); capeK.material.side = THREE.DoubleSide;
+      g.userData.anim = { armR, kind: 'roiSquelette' };
+      break;
+    }
     case 'coffre':
     case 'coffreVerrouille': {
       const locked = type === 'coffreVerrouille';

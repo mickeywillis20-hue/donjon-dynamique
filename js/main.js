@@ -14,6 +14,26 @@ import { createItem, createCharacter } from './items.js';
 
 const SAVE_KEY = 'julu-donjon-dynamique-monde-v2';
 const QUALITY_KEY = 'julu-donjon-dynamique-qualite-v2';
+const SAVE_KEY_MAPS = 'julu-donjon-dynamique-mondes-v3';
+
+// ------------------------------------------------------------------ Les deux donjons
+const MAPS = [
+  {
+    id: 'chateau', name: 'Le Château', emoji: '🏰',
+    start: () => pathPoint(10), startYaw: Math.PI,
+    gate: { x: CASTLE.x, z: -44.2, halfW: 16, depth: 34 },
+    bossLabel: 'l\'ogre gardien 👹'
+  },
+  {
+    id: 'crypte', name: 'La Crypte de l\'Améthyste', emoji: '🪦',
+    start: () => ({ x: -22, z: 86 }), startYaw: -2.16,
+    gate: { x: -58, z: 66.8, halfW: 16, depth: 30 },
+    bossLabel: 'le roi squelette ☠️'
+  }
+];
+let mapIndex = 0;
+const mapStore = [null, null];
+function currentMapInfo() { return MAPS[mapIndex] || MAPS[0]; }
 
 // ------------------------------------------------------------------ Jeu de donjon
 const GAME_RULES = {
@@ -24,7 +44,8 @@ const MONSTERS = {
   gobelin:      { label: 'Gobelin',       hp: 22,  speed: 3.1, dmg: 8,  aggro: 15, range: 1.9, gold: 6,  boss: false },
   squelette:    { label: 'Squelette',     hp: 34,  speed: 2.5, dmg: 11, aggro: 14, range: 1.9, gold: 9,  boss: false },
   chauveSouris: { label: 'Chauve-souris', hp: 12,  speed: 5.0, dmg: 6,  aggro: 16, range: 1.7, gold: 4,  boss: false, fly: true },
-  ogre:         { label: 'Ogre gardien',  hp: 115, speed: 2.3, dmg: 17, aggro: 20, range: 2.7, gold: 40, boss: true }
+  ogre:         { label: 'Ogre gardien',  hp: 115, speed: 2.3, dmg: 17, aggro: 20, range: 2.7, gold: 40, boss: true },
+  roiSquelette: { label: 'Roi squelette', hp: 140, speed: 2.4, dmg: 18, aggro: 22, range: 2.9, gold: 60, boss: true }
 };
 const LIGHT_COLORS = ['#ffb347', '#ffd166', '#ff6b3d', '#ff4d6d', '#c06bff', '#6b8cff', '#4dd0e1', '#7dff8a', '#fff3e2'];
 
@@ -111,7 +132,7 @@ async function boot() {
   ui = {
     loading: document.getElementById('loading'), loadingText: document.getElementById('loading-text'),
     canvasWrap: document.getElementById('scene'), hud: document.getElementById('hud'),
-    btnMode: document.getElementById('btn-mode'), selQuality: document.getElementById('sel-quality'),
+    btnMode: document.getElementById('btn-mode'), btnMap: document.getElementById('btn-map'), selQuality: document.getElementById('sel-quality'),
     btnHelp: document.getElementById('btn-help'), help: document.getElementById('help'), btnHelpClose: document.getElementById('help-close'),
     hint: document.getElementById('hint'), joy: document.getElementById('joy'), joyKnob: document.getElementById('joy-knob'),
     editorUI: document.getElementById('editor-ui'), palette: document.getElementById('palette'),
@@ -176,7 +197,7 @@ async function boot() {
     pos: new THREE.Vector3(0, 0, 0), yaw: Math.PI, speed: 0, prevSpeed: 0, accel: 0, phase: 0, stepSide: 1,
     vel: new THREE.Vector3(), start: new THREE.Vector3()
   };
-  const startPt = pathPoint(10);
+  const startPt = MAPS[0].start();
   charState.start.set(startPt.x, terrainHeight(startPt.x, startPt.z), startPt.z);
   charState.pos.copy(charState.start);
 
@@ -206,7 +227,9 @@ async function boot() {
 
   await setLoad('Construction de la carte…');
   ensureLights();
-  loadOrCreateMap();
+  loadMaps();
+  applyMapItems();
+  updateMapButton();
   startRun();
 
   applyQuality(true);
@@ -728,6 +751,77 @@ function defaultMap() {
   return list;
 }
 
+function buildMap(i) { return (i === 1) ? defaultMap2() : defaultMap(); }
+
+function defaultMap2() {
+  const list = [];
+  const rand = mulberry32(20261231);
+  const add = (type, x, z, y, rotY, scale, light) => list.push({ type, x: +x.toFixed(2), z: +z.toFixed(2), y: y || 0, rotY: +(rotY || 0).toFixed(3), scale: scale || 1, light: light || null });
+
+  // --- La Crypte de l'Améthyste, au sud-ouest de la forêt ---
+  const CX = -58, GZ = 63.0;
+  add('donjon', CX, 54.0, 0, 0, 0.92);
+  add('portail', CX, 62.5, 0, 0, 1.0);
+  add('herse', CX, GZ, 0, 0, 1.0);
+  add('sortie', CX, 59.8, 0, 0, 1.0);
+  add('mur', CX - 6.1, 62.5, 0, 0, 1.0);
+  add('mur', CX + 6.1, 62.5, 0, 0, 1.0);
+  add('tour', CX - 11.4, 62.5, 0, 0.3, 1.0);
+  add('tour', CX + 11.4, 62.5, 0, -0.2, 1.0);
+  add('mur', CX - 17.6, 62.5, 0, 0.35, 1.0);
+  add('mur', CX + 17.6, 62.5, 0, -0.35, 1.0);
+  add('tour', CX - 23.8, 65.6, 0, 0.1, 0.92);
+  add('tour', CX + 23.8, 65.6, 0, 0, 0.92);
+  add('vitrail', CX - 8.2, 68.5, 0, 0.5, 1.05);
+  add('vitrail', CX + 8.2, 68.5, 0, -0.5, 1.05);
+  add('statue', CX - 4.2, 71.5, 0, 0.5, 1.0);
+  add('statue', CX + 4.2, 71.5, 0, -0.5, 1.0);
+  // le roi squelette garde la crypte
+  add('roiSquelette', CX, 73.5, 0, Math.PI, 1.0);
+
+  // --- lanternes couleur améthyste le long du sentier ---
+  const lamps = [
+    [-12, 88, '#c06bff'], [-22, 82, '#ff6b3d'], [-32, 75, '#ffb347'], [-41, 71, '#4dd0e1'],
+    [-50, 68, '#ffd166'], [-58, 80, '#ff4d6d'], [-67, 73, '#c06bff'], [-49, 84, '#6b8cff'], [-67, 62, '#7dff8a']
+  ];
+  for (const [x, z, c] of lamps) add('lanterne', x, z, 0, rand() * 6.28, 1.0, { color: c, radius: c === '#c06bff' ? 13 : 11, intensity: 0.85 });
+
+  // --- monstres ---
+  for (const [x, z] of [[-30, 79], [-38, 77], [-45, 84], [-24, 73], [-66, 78]]) add('gobelin', x, z, 0, rand() * 6.28, 1.0);
+  for (const [x, z] of [[-47, 69], [-69, 70], [-52, 88]]) add('squelette', x, z, 0, rand() * 6.28, 1.0);
+  for (const [x, z] of [[-36, 67], [-60, 81], [-48, 80], [-70, 64]]) add('chauveSouris', x, z, 0, rand() * 6.28, 1.0);
+  // --- clé, coffres, or, pièges ---
+  add('cle', -30, 70, 0, 0, 1.0);
+  add('coffre', -46, 78, 0, 0.3, 1.0);
+  add('coffreVerrouille', -68, 76, 0, -0.25, 1.0);
+  for (const [x, z] of [[-26, 80], [-42, 72], [-64, 74]]) add('or', x, z, 0, 0, 1.0);
+  for (const [x, z] of [[-34, 75], [-50, 74], [-62, 70]]) add('piege', x, z, 0, 0, 1.0);
+
+  // --- décor : arbres, sapins, rochers, buissons ---
+  const dCrypt = (x, z) => Math.hypot(x - CX, z - 64);
+  const dPath = (x, z) => {
+    const t = clamp(((x + 22) * (-36) + (z - 86) * (-24)) / (36 * 36 + 24 * 24), 0, 1);
+    return Math.hypot(x - (-22 - 36 * t), z - (86 - 24 * t));
+  };
+  let placed = 0, guard = 0;
+  while (placed < 80 && guard < 3000) {
+    guard++;
+    const x = -94 + rand() * 92, z = 48 + rand() * 56;
+    if (x > -3 || x < -98 || z < 46 || z > 104) continue;
+    const h = terrainHeight(x, z);
+    if (h < WATER_Y + 0.5) continue;
+    if (pathInfo(x, z).dist < 3.6) continue;
+    if (dCrypt(x, z) < 13) continue;
+    if (dPath(x, z) < 6.5) continue;
+    if (Math.hypot(x + 18.5, z - 88.5) < 16) continue; // degage le depart et la camera
+    const roll = rand();
+    const type = roll < 0.36 ? 'arbre' : roll < 0.7 ? 'sapin' : roll < 0.9 ? 'rocher' : 'buisson';
+    add(type, x, z, type === 'rocher' ? -0.15 : 0, rand() * Math.PI * 2, 0.8 + rand() * 0.6);
+    placed++;
+  }
+  return list;
+}
+
 function mapData() {
   return {
     v: 2,
@@ -739,24 +833,47 @@ function mapData() {
   };
 }
 
-function loadOrCreateMap() {
-  let data = null;
+function syncCurrentMap() { mapStore[mapIndex] = mapData(); }
+function validItems(arr) { return Array.isArray(arr) && arr.length > 0; }
+
+function loadMaps() {
+  let saved = null;
   try {
-    const raw = localStorage.getItem(SAVE_KEY);
-    if (raw) {
-      const parsed = JSON.parse(raw);
-      if (parsed && Array.isArray(parsed.items)) data = parsed.items;
+    const raw = localStorage.getItem(SAVE_KEY_MAPS);
+    if (raw) saved = JSON.parse(raw);
+  } catch (e) { saved = null; }
+  if (saved && saved.v === 1 && Array.isArray(saved.maps)) {
+    for (let i = 0; i < MAPS.length; i++) {
+      const m = saved.maps[i];
+      mapStore[i] = (m && validItems(m.items)) ? { v: 2, items: m.items } : { v: 2, items: buildMap(i) };
     }
-  } catch (e) { data = null; }
-  if (!data || !data.length) {
-    data = defaultMap();
-    try { localStorage.setItem(SAVE_KEY, JSON.stringify({ v: 2, items: data })); } catch (e) {}
+    mapIndex = (saved.active === 1) ? 1 : 0;
+  } else {
+    // première fois : récupère l'ancienne carte du Château si elle existe
+    let old = null;
+    try {
+      const raw = localStorage.getItem(SAVE_KEY);
+      if (raw) { const p = JSON.parse(raw); if (p && validItems(p.items)) old = p.items; }
+    } catch (e) { old = null; }
+    mapStore[0] = { v: 2, items: old || buildMap(0) };
+    mapStore[1] = { v: 2, items: buildMap(1) };
+    mapIndex = 0;
   }
-  for (const it of data) {
-    if (!it || !ITEM_TYPES[it.type]) continue;
-    const num = (v, d) => (typeof v === 'number' && isFinite(v) ? v : d);
-    addItem(it.type, num(it.x, 0), num(it.z, 0), num(it.y, 0), num(it.rotY, 0), clamp(num(it.scale, 1), 0.3, 4), it.id || null, true, it.light || null);
+}
+
+function applyMapItems() {
+  for (const e of [...items]) { dropBeams(e); scene.remove(e.group); }
+  items = [];
+  selectedId = null;
+  const data = mapStore[mapIndex];
+  if (data && Array.isArray(data.items)) {
+    for (const it of data.items) {
+      if (!it || !ITEM_TYPES[it.type]) continue;
+      const num = (v, d) => (typeof v === 'number' && isFinite(v) ? v : d);
+      addItem(it.type, num(it.x, 0), num(it.z, 0), num(it.y, 0), num(it.rotY, 0), clamp(num(it.scale, 1), 0.3, 4), it.id || null, true, it.light || null);
+    }
   }
+  selectItem(null);
 }
 
 let saveTimer = null;
@@ -767,7 +884,8 @@ function autosave() {
 function saveNow(quiet) {
   if (saveTimer) { clearTimeout(saveTimer); saveTimer = null; }
   try {
-    localStorage.setItem(SAVE_KEY, JSON.stringify(mapData()));
+    syncCurrentMap();
+    localStorage.setItem(SAVE_KEY_MAPS, JSON.stringify({ v: 1, active: mapIndex, maps: mapStore }));
     if (ui.edStatus) {
       const d = new Date();
       ui.edStatus.textContent = 'Sauvegardé sur ce téléphone · ' + String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0');
@@ -1299,9 +1417,10 @@ function updateSun() {
 
 // ------------------------------------------------------------------ Jeu : règles, combat, objets
 function objectiveText() {
-  if (game.win) return '🏆 Victoire ! Tu as traversé la sortie du donjon.';
-  if (game.gateOpen) return '🌀 La herse est levée : entre dans le château et rejoins la sortie !';
-  return '⚔️ Bats les monstres, trouve la clé 🔑, ouvre les coffres et vaincs l\'ogre 👹 devant la herse.';
+  const info = currentMapInfo();
+  if (game.win) return '🏆 Victoire ! Tu as traversé la sortie : ' + info.name + '.';
+  if (game.gateOpen) return '🌀 La herse est levée : entre et rejoins la sortie !';
+  return '⚔️ Bats les monstres, trouve la clé 🔑, ouvre les coffres et vaincs ' + info.bossLabel + ' devant la herse.';
 }
 
 function hintOnce(msg) {
@@ -1335,9 +1454,12 @@ function startRun() {
     if (e.type === 'herse') e.raised = false;
     if (e.type === 'cle' || e.type === 'or') { e.collected = false; e.group.visible = true; }
   }
-  for (const e of items) if (e.type === 'ogre' && e.alive) game.bossAlive = true;
+  for (const e of items) { const inf = MONSTERS[e.type]; if (inf && inf.boss && e.alive) game.bossAlive = true; }
   if (!game.bossAlive) game.gateOpen = true;
-  charState.pos.copy(charState.start); charState.yaw = Math.PI; charState.speed = 0; charState.prevSpeed = 0; charState.vel.set(0, 0, 0);
+  const st = currentMapInfo().start();
+  charState.start.set(st.x, terrainHeight(st.x, st.z), st.z);
+  charState.pos.copy(charState.start); charState.yaw = currentMapInfo().startYaw;
+  charState.speed = 0; charState.prevSpeed = 0; charState.vel.set(0, 0, 0);
   cameraState.yaw = charState.yaw + Math.PI;
   cameraState.focus.copy(charState.start);
   character.position.copy(charState.pos);
@@ -1390,7 +1512,8 @@ function showEnd(ico, title, txt) {
 function winGame() {
   if (game.over || mode !== 'play') return;
   game.over = true; game.win = true;
-  showEnd('🏆', 'Victoire !', 'Tu as vaincu l\'ogre gardien et traversé la sortie du donjon. Or ramassé : ' + game.gold + ' pièces.');
+  const info = currentMapInfo();
+  showEnd('🏆', 'Victoire !', 'Tu as vaincu ' + info.bossLabel + ' et traversé la sortie : ' + info.name + '. Or ramassé : ' + game.gold + ' pièces.');
 }
 
 function loseGame() {
@@ -1413,7 +1536,7 @@ function damageMonster(e, dmg) {
     e.alive = false; e.dieT = 0;
     game.gold += info.gold;
     if (info.boss) { game.bossAlive = false; game.gateOpen = true; game.gateT = 0; }
-    toast(info.boss ? '👹 L\'ogre gardien est vaincu ! La herse se lève ⛓️.' : '⚔️ ' + info.label + ' vaincu ! +' + info.gold + ' or');
+    toast(info.boss ? '☠️ ' + info.label + ' vaincu ! La herse se lève ⛓️.' : '⚔️ ' + info.label + ' vaincu ! +' + info.gold + ' or');
     updateHud();
   }
 }
@@ -1448,7 +1571,7 @@ function updateGame(dt) {
   updateGateVisual();
   // le boss est-il encore là ?
   let anyBoss = false;
-  for (const e of items) if (e.type === 'ogre' && e.alive) { anyBoss = true; break; }
+  for (const e of items) { const inf = MONSTERS[e.type]; if (inf && inf.boss && e.alive) { anyBoss = true; break; } }
   if (game.bossAlive && !anyBoss) { game.bossAlive = false; game.gateOpen = true; game.gateT = 0; }
 
   const px = cs.pos.x, pz = cs.pos.z;
@@ -1553,15 +1676,16 @@ function updateGame(dt) {
       }
     } else if (e.type === 'sortie') {
       if (game.gateOpen && d < 3.0) winGame();
-      else if (!game.gateOpen && d < 3.2) hintOnce('🌀 La sortie est scellée : bats l\'ogre gardien 👹 pour lever la herse.');
+      else if (!game.gateOpen && d < 3.2) hintOnce('🌀 La sortie est scellée : bats ' + currentMapInfo().bossLabel + ' pour lever la herse.');
     }
   }
 
-  // --- la herse baissée bloque l'accès au château ---
-  if (!game.gateOpen && cs.pos.z < GAME_RULES.gateLineZ && Math.abs(cs.pos.x - CASTLE.x) < GAME_RULES.gateHalfWidth) {
-    cs.pos.z = GAME_RULES.gateLineZ;
+  // --- la herse baissée bloque l'accès au château ou à la crypte ---
+  const gate = currentMapInfo().gate;
+  if (!game.gateOpen && gate && cs.pos.z < gate.z && cs.pos.z > gate.z - gate.depth && Math.abs(cs.pos.x - gate.x) < gate.halfW) {
+    cs.pos.z = gate.z;
     character.position.z = cs.pos.z;
-    hintOnce('⛓️ La herse est baissée. Bats l\'ogre gardien 👹 pour lever la herse.');
+    hintOnce('⛓️ La herse est baissée. Bats ' + currentMapInfo().bossLabel + ' pour lever la herse.');
   }
 
   ui.hint.textContent = objectiveText();
@@ -1702,7 +1826,7 @@ function addNewItem(type) {
     selectItem(entry.id);
     toast(ITEM_TYPES[type].emoji + ' ' + ITEM_TYPES[type].label + ' ajouté. Glisse-le où tu veux.');
     saveNow();
-    if (type === 'ogre') { game.bossAlive = true; game.gateOpen = false; game.gateT = 0; updateGateVisual(); }
+    if (MONSTERS[type] && MONSTERS[type].boss) { game.bossAlive = true; game.gateOpen = false; game.gateT = 0; updateGateVisual(); }
     updateHud();
   }
 }
@@ -1717,16 +1841,38 @@ function deleteSelected() {
 }
 
 function resetMap() {
-  if (!confirm('Remettre la carte de départ ? Ta carte actuelle sera effacée.')) return;
+  if (!confirm('Remettre la carte de départ de ce donjon ? Ta carte actuelle sera effacée.')) return;
   for (const e of [...items]) { dropBeams(e); scene.remove(e.group); }
   items = [];
   selectedId = null;
-  const data = defaultMap();
+  const data = buildMap(mapIndex);
   for (const it of data) addItem(it.type, it.x, it.z, it.y, it.rotY, it.scale, null, true, it.light);
   saveNow();
   selectItem(null);
   startRun();
   toast('Carte de départ restaurée.');
+}
+
+function updateMapButton() {
+  if (!ui.btnMap) return;
+  const info = currentMapInfo();
+  ui.btnMap.textContent = '🗺️ ' + (mapIndex + 1) + '/' + MAPS.length + ' ›';
+  ui.btnMap.setAttribute('aria-label', 'Changer de donjon (actuel : ' + info.name + ')');
+}
+
+function switchMap() {
+  syncCurrentMap();
+  mapIndex = (mapIndex + 1) % MAPS.length;
+  applyMapItems();
+  saveNow(true);
+  updateMapButton();
+  startRun();
+  const now = currentMapInfo();
+  toast(now.emoji + ' ' + now.name + ' : bats ' + now.bossLabel + ' et trouve la sortie !');
+  if (mode === 'editor') {
+    cameraState.focus.set(charState.pos.x, charState.pos.y, charState.pos.z);
+    ui.hint.textContent = 'Touche un élément pour le choisir, puis glisse-le au doigt.';
+  }
 }
 
 // ------------------------------------------------------------------ Mode jeu / éditeur
@@ -1825,6 +1971,7 @@ function bindUI() {
     applyQuality(false);
     toast('Qualité : ' + (qualityMode === 'auto' ? 'Auto → ' : '') + Q.label);
   });
+  if (ui.btnMap) ui.btnMap.addEventListener('click', switchMap);
   ui.btnHelp.addEventListener('click', () => ui.help.classList.toggle('hidden'));
   ui.btnHelpClose.addEventListener('click', () => ui.help.classList.add('hidden'));
   ui.help.addEventListener('click', (e) => { if (e.target === ui.help) ui.help.classList.add('hidden'); });
@@ -2026,6 +2173,9 @@ window.__dd = {
   get quality() { return qualityMode === 'auto' ? 'auto:' + Q.label : Q.label; },
   get game() { return game; },
   get lights() { return lightPool; },
+  get mapIndex() { return mapIndex; },
+  get maps() { return MAPS.map(m => m.name); },
+  switchMap,
   get charState() { return charState; },
   get cameraState() { return cameraState; },
   get scene() { return scene; },

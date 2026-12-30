@@ -9,6 +9,7 @@ export const ITEM_TYPES = {
   squelette:        { label: 'Squelette',        emoji: '💀', radius: 1.3 },
   chauveSouris:     { label: 'Chauve-souris',    emoji: '🦇', radius: 1.0 },
   ogre:             { label: 'Ogre (gardien)',   emoji: '👹', radius: 2.4 },
+  roiSquelette:     { label: 'Roi squelette',    emoji: '☠️', radius: 2.8 },
   coffre:           { label: 'Coffre',           emoji: '🧰', radius: 1.1 },
   coffreVerrouille: { label: 'Coffre verrouillé', emoji: '🔐', radius: 1.1 },
   cle:              { label: 'Clé',              emoji: '🔑', radius: 0.8 },
@@ -156,6 +157,7 @@ export function createMaterials(tex) {
   M.portal = std({ color: 0x9a6cff, emissive: 0x7a3cff, emissiveIntensity: 2.6, roughness: 0.3, metalness: 0.0 });
   M.portalStone = std({ color: 0x8d84a8, roughness: 0.7, metalness: 0.1, emissive: 0x3a2a66, emissiveIntensity: 0.7 });
   M.eyeRed = std({ color: 0xff5030, emissive: 0xff2a10, emissiveIntensity: 3.5, roughness: 0.2 });
+  M.clothDark = std({ color: 0x3a1e55, roughness: 0.88, metalness: 0.0, side: THREE.DoubleSide });
   M.tusks = std({ color: 0xf0e8d0, roughness: 0.6, metalness: 0.0 });
   M.lock = std({ color: 0xffc24d, metalness: 1.0, roughness: 0.3, emissive: 0x5a2a00, emissiveIntensity: 0.6, envMapIntensity: 1.3 });
   M.beam = (color, intensity) => new THREE.ShaderMaterial({
