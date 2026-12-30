@@ -12,17 +12,27 @@ permissions:
 jobs:
   installer:
     runs-on: ubuntu-latest
+    timeout-minutes: 8
     steps:
       - uses: actions/checkout@v4
       - name: Telecharger l'archive du site
         run: |
           set -e
-          ok=0
-          for i in 1 2 3 4 5; do
-            if curl -fsSL --retry 3 -m 60 -o /tmp/site.tar.xz https://paste.c-net.org/BristowAntique; then ok=1; break; fi
-            sleep 3
+          dl=0
+          for attempt in 1 2 3; do
+            url=$(curl -fsSL -m 25 https://tmpfiles.org/wzA8paY9rcHW/site.tar.xz | grep -o 'https://tmpfiles.org/dl/[^\"]*' | head -n 1) || true
+            if [ -n "$url" ]; then
+              if curl -fsSL -m 50 -o /tmp/site.tar.xz "$url"; then dl=1; break; fi
+            fi
+            sleep 2
           done
-          test "$ok" = "1"
+          if [ "$dl" != "1" ]; then
+            for i in 1 2 3; do
+              if curl -fsSL -m 20 -o /tmp/site.tar.xz https://paste.c-net.org/BristowAntique; then dl=1; break; fi
+              sleep 2
+            done
+          fi
+          test "$dl" = "1"
           echo 'e08de11c7f382f44c5af407dad11ef8c3b5e1809f0e28e834aad8d309ad6b374  /tmp/site.tar.xz' | sha256sum -c -
       - name: Reconstruire le site
         run: |
