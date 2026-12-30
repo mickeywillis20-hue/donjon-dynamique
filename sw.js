@@ -1,6 +1,5 @@
-// Service worker de Donjon Dynamique : garde l'appli hors ligne (y compris Three.js depuis le CDN).
-const CACHE_NAME = "julu-donjon-dynamique-v5";
-const THREE_URL = "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js";
+// Service worker de Donjon Dynamique : garde l'appli hors ligne (jeu, éditeur, sons et Three.js local).
+const CACHE_NAME = "julu-donjon-dynamique-v6";
 
 const ASSETS = [
   "./",
@@ -11,11 +10,12 @@ const ASSETS = [
   "./icons/icon-192.png",
   "./icons/icon-512.png",
   "./icons/icon-maskable-512.png",
+  "./js/vendor/three.module.js",
   "./js/textures.js",
   "./js/builders.js",
   "./js/items.js",
-  "./js/main.js",
-  THREE_URL
+  "./js/sound.js",
+  "./js/main.js"
 ];
 
 self.addEventListener("install", function (event) {
@@ -23,7 +23,7 @@ self.addEventListener("install", function (event) {
     caches.open(CACHE_NAME)
       .then(function (cache) {
         return Promise.all(ASSETS.map(function (url) {
-          return cache.add(new Request(url, { mode: url.indexOf("http") === 0 ? "cors" : "same-origin", cache: "reload" })).catch(function () {});
+          return cache.add(new Request(url, { cache: "reload" })).catch(function () {});
         }));
       })
       .then(function () { return self.skipWaiting(); })
@@ -46,9 +46,7 @@ self.addEventListener("fetch", function (event) {
   const request = event.request;
   if (request.method !== "GET") return;
   const url = new URL(request.url);
-  const sameOrigin = url.origin === self.location.origin;
-  const isThree = url.origin === "https://cdn.jsdelivr.net";
-  if (!sameOrigin && !isThree) return;
+  if (url.origin !== self.location.origin) return;
 
   if (request.mode === "navigate") {
     event.respondWith(

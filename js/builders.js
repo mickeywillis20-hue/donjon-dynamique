@@ -9,11 +9,13 @@ export const ITEM_TYPES = {
   chauveSouris:     { label: 'Chauve-souris',    emoji: '🦇', size: 0.40, radius: 0.40 },
   ogre:             { label: 'Ogre (gardien)',   emoji: '👹', size: 0.44, radius: 0.62 },
   roiSquelette:     { label: 'Roi squelette',    emoji: '☠️', size: 0.40, radius: 0.64 },
+  necromancien:     { label: 'Nécromancien',     emoji: '🧙', size: 0.40, radius: 0.64 },
   coffre:           { label: 'Coffre',           emoji: '🧰', size: 0.52, radius: 0.50 },
   coffreVerrouille: { label: 'Coffre verrouillé', emoji: '🔐', size: 0.52, radius: 0.50 },
   cle:              { label: 'Clé',              emoji: '🔑', size: 0.44, radius: 0.40 },
   or:               { label: 'Or',               emoji: '💰', size: 0.55, radius: 0.35 },
   piege:            { label: 'Piège',            emoji: '🪤', size: 0.60, radius: 0.45 },
+  flecheur:         { label: 'Lance-flèches',    emoji: '🏹', size: 0.55, radius: 0.45 },
   herse:            { label: 'Herse',            emoji: '⛓️', size: 1.00, radius: 0.85 },
   sortie:           { label: 'Sortie',           emoji: '🌀', size: 1.00, radius: 0.70 },
   // --- Pièces du décor ---

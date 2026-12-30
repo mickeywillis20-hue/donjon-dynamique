@@ -15,7 +15,7 @@
   <link rel="apple-touch-icon" href="icons/icon-192.png">
   <link rel="stylesheet" href="styles.css">
   <script type="importmap">
-    { "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js" } }
+    { "imports": { "three": "./js/vendor/three.module.js" } }
   </script>
 </head>
 <body>
@@ -36,6 +36,7 @@
         <option value="haut">Haut</option>
       </select>
     </label>
+    <button id="btn-sound" class="hud-btn" type="button" aria-label="Son">🔊</button>
     <button id="btn-help" class="hud-btn" type="button" aria-label="Aide">?</button>
   </div>
 
@@ -116,6 +117,8 @@
       <div class="ed-bar-btns">
         <button id="btn-save" type="button">💾 Sauvegarder</button>
         <button id="btn-reset" type="button">↺ Carte de départ</button>
+        <button id="btn-share" type="button">📤 Partager</button>
+        <button id="btn-import" type="button">📥 Importer</button>
       </div>
     </div>
   </div>
@@ -127,15 +130,20 @@
         <h1>Donjon Dynamique</h1>
         <button id="help-close" type="button" aria-label="Fermer">✕</button>
       </div>
-      <p class="help-intro">Un plateau de donjon 3D posé sur une table sombre, vu de haut : dalles de pierre, murs épais, torches qui éclairent et vacillent, monstres miniatures. Deux donjons à finir : <b>Le Château</b> (gardé par l'ogre 👹) et <b>La Crypte de l'Améthyste</b> (gardée par le roi squelette ☠️). Ramasse la clé, ouvre les coffres, évite les pièges et bats le boss pour ouvrir la herse et atteindre le portail de sortie.</p>
+      <p class="help-intro">Un plateau de donjon 3D posé sur une table sombre, vu de haut : dalles de pierre, murs épais, torches qui éclairent et vacillent, monstres miniatures. Trois donjons à finir : <b>Le Château</b> (gardé par l'ogre 👹), <b>La Crypte de l'Améthyste</b> (gardée par le roi squelette ☠️) et <b>Le Labyrinthe du Nécromancien</b> (gardé par le nécromancien 🧙, qui invoque des squelettes). Ramasse la clé, ouvre les coffres, évite les pièges et bats le boss pour ouvrir la herse et atteindre le portail de sortie.</p>
 
       <h2>🎮 Mode jeu</h2>
       <ul class="help-list">
         <li><b>Joystick</b> en bas à gauche pour déplacer le chevalier (ou ZQSD / WASD / flèches au clavier).</li>
-        <li><b>⚔️</b> en bas à droite pour frapper (ou Espace / F). Le chevalier vise tout seul le monstre le plus proche.</li>
+        <li><b>⚔️</b> en bas à droite pour frapper (ou Espace / F). Le chevalier vise tout seul le monstre le plus proche. Une barre de vie apparaît au-dessus des monstres blessés.</li>
+        <li><b>👺 Gobelin</b> : rapide et faible, il fonce sur toi. <b>💀 Squelette</b> : il lance des os à distance, approche-toi vite. <b>🦇 Chauve-souris</b> : elle voltige en zigzag.</li>
+        <li><b>👹 Ogre</b> : lent, mais il frappe le sol et blesse tout autour de lui (cercle orange au sol : sors du cercle !). <b>☠️ Roi squelette</b> : épée et salve de trois éclairs pourpres. <b>🧙 Nécromancien</b> : éclairs et squelettes invoqués.</li>
+        <li><b>🏹 Lance-flèches</b> : un piège à déclencheur qui tire une flèche quand tu passes près de lui.</li>
+        <li>Les monstres contournent les murs et la herse pour te rejoindre.</li>
         <li><b>Clé 🔑</b> : elle ouvre le coffre verrouillé 🔐. <b>Or 💰</b> : ramassé tout seul. <b>Piège 🪤</b> : il blesse.</li>
         <li>Bats le boss : la herse ⛓️ descend sous le sol et le portail 🌀 s'ouvre.</li>
-        <li><b>🗺️ 1/2 ›</b> en haut : passe d'un donjon à l'autre. Chaque donjon a son plateau, sa sauvegarde, son boss et sa sortie.</li>
+        <li>À la victoire : ton temps, ton or et ton score. Le bouton <b>▶ Donjon suivant</b> enchaîne les donjons ; ton score total additionne tes records.</li>
+        <li><b>🗺️ 1/3 ›</b> en haut : passe d'un donjon à l'autre. Chaque donjon a son plateau, sa sauvegarde, son boss et sa sortie.</li>
         <li><b>Glisse ton doigt</b> sur le plateau pour tourner la caméra ; deux doigts pour zoomer.</li>
       </ul>
 
@@ -147,8 +155,14 @@
         <li>Barre de gauche : 🎯 recentrer, ↺ ↻ tourner, 🗑️ supprimer, ✕ désélectionner.</li>
         <li><b>Bibliothèque</b> à droite : touche une pièce (monstre, torche, coffre, pilier, tonneau…) pour l'ajouter au centre de la vue, puis déplace-la.</li>
         <li><b>Glisse le fond</b> pour déplacer la vue ; deux doigts pour la tourner et zoomer.</li>
-        <li>Chaque donjon (🗺️ 1/2 ›) a sa propre carte sauvegardée séparément sur ce téléphone. <b>💾 Sauvegarder</b> force la sauvegarde.</li>
+        <li><b>📤 Partager</b> crée un code pour ta carte : copie-le et donne-le à un ami. <b>📥 Importer</b> : colle un code reçu pour remplacer la carte du donjon affiché.</li>
+        <li>Chaque donjon (🗺️ 1/3 ›) a sa propre carte sauvegardée séparément sur ce téléphone. <b>💾 Sauvegarder</b> force la sauvegarde.</li>
       </ul>
+
+      <h2>🔊 Son et réglages</h2>
+      <p class="help-note">Le bouton <b>🔊</b> en haut coupe ou remet le son (ambiance et effets, tous fabriqués par le navigateur, aucun fichier).</p>
+      <label class="opt-row"><input type="checkbox" id="opt-fixed-cam"> <span><b>Caméra fixe</b> : en jeu, le doigt ne fait plus tourner la vue (le zoom à deux doigts reste).</span></label>
+      <label class="opt-row"><input type="checkbox" id="opt-big-ui"> <span><b>Grands boutons</b> : joystick, attaque et menus plus grands.</span></label>
 
       <h2>✨ Les effets graphiques</h2>
       <p class="help-note">Qualité actuelle : <b id="q-current">—</b>. Les effets sont tous actifs en qualité <b>Haut</b>.</p>
@@ -165,8 +179,25 @@
       <h2 id="end-title">Victoire !</h2>
       <p id="end-txt"></p>
       <div class="end-btns">
+        <button id="btn-next" type="button" class="hidden">▶ Donjon suivant</button>
         <button id="btn-replay" type="button">🔄 Rejouer</button>
         <button id="btn-end-edit" type="button">✏️ Éditeur</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Partager / importer une carte -->
+  <div id="share" class="overlay hidden">
+    <div class="share-card">
+      <div class="help-head">
+        <h2 id="share-title">Partager la carte</h2>
+        <button id="share-close" type="button" aria-label="Fermer">✕</button>
+      </div>
+      <p id="share-hint" class="help-note"></p>
+      <textarea id="share-code" spellcheck="false" autocomplete="off" autocapitalize="off" aria-label="Code de la carte"></textarea>
+      <div class="end-btns">
+        <button id="share-copy" type="button">📋 Copier le code</button>
+        <button id="share-load" type="button">📥 Importer ce code</button>
       </div>
     </div>
   </div>

@@ -3,19 +3,29 @@ import * as THREE from 'three';
 import { ITEM_TYPES, createMaterials } from './builders.js';
 import { createItem, createCharacter } from './items.js';
 import { makeTextures } from './textures.js';
+import { initSound, setSoundEnabled, sfx, setAmbient } from './sound.js';
 
 const SAVE_KEY_MAPS = 'julu-donjon-dynamique-plateau-v1';
 const QUALITY_KEY = 'julu-donjon-dynamique-qualite-v3';
+const ADV_KEY = 'julu-donjon-dynamique-aventure-v1';
+const CONF_KEY = 'julu-donjon-dynamique-confort-v1';
 const CELL = 1.6, WALL_H = 1.32, FLOOR_T = 0.34;
 const CAM_H = 15.2, CAM_D = 10.8, FOV = 50;
 
 // ------------------------------------------------------------------ Règles du jeu
 const MONSTERS = {
-  gobelin:      { label: 'Gobelin',        hp: 26,  speed: 1.9, dmg: 8,  aggro: 6.0, range: 1.05, cd: 1.15, gold: 6,  radius: 0.40 },
-  squelette:    { label: 'Squelette',      hp: 34,  speed: 1.6, dmg: 10, aggro: 6.5, range: 1.15, cd: 1.25, gold: 8,  radius: 0.42 },
-  chauveSouris: { label: 'Chauve-souris',  hp: 16,  speed: 2.5, dmg: 6,  aggro: 6.8, range: 0.95, cd: 0.95, gold: 5,  radius: 0.38 },
-  ogre:         { label: 'Ogre gardien',   hp: 120, speed: 1.30, dmg: 16, aggro: 8.0, range: 1.55, cd: 1.55, gold: 40, radius: 0.58, boss: true },
-  roiSquelette: { label: 'Roi squelette',  hp: 150, speed: 1.35, dmg: 18, aggro: 8.5, range: 1.65, cd: 1.4,  gold: 60, radius: 0.60, boss: true }
+  // rapide et faible, fonce au corps à corps
+  gobelin:      { label: 'Gobelin',        emoji: '👺', hp: 26,  speed: 2.0,  dmg: 8,  aggro: 6.0, range: 1.05, cd: 1.15, gold: 6,  radius: 0.40, behavior: 'melee' },
+  // tire des os à distance et recule si on l'approche
+  squelette:    { label: 'Squelette',      emoji: '💀', hp: 34,  speed: 1.55, dmg: 9,  aggro: 7.5, range: 5.0,  minRange: 2.6, cd: 1.9, gold: 8,  radius: 0.42, behavior: 'ranged', bolt: 'bone', boltSpeed: 6.2 },
+  // voltige en zigzag
+  chauveSouris: { label: 'Chauve-souris',  emoji: '🦇', hp: 16,  speed: 2.6,  dmg: 6,  aggro: 6.8, range: 0.95, cd: 0.95, gold: 5,  radius: 0.38, behavior: 'erratic' },
+  // lent, frappe le sol en zone (cercle d'alerte orange)
+  ogre:         { label: 'Ogre gardien',   emoji: '👹', hp: 120, speed: 1.30, dmg: 14, aggro: 8.0, range: 1.55, cd: 1.4,  gold: 40, radius: 0.58, boss: true, behavior: 'slam', slamRange: 2.1, slamRadius: 2.5, slamDmg: 18, slamCd: 3.2, slamWindup: 0.6 },
+  // épée + salve de trois éclairs pourpres
+  roiSquelette: { label: 'Roi squelette',  emoji: '☠️', hp: 150, speed: 1.35, dmg: 18, aggro: 8.5, range: 1.65, cd: 1.4,  gold: 60, radius: 0.60, boss: true, behavior: 'volley', bolt: 'purple', boltSpeed: 5.6, boltDmg: 11 },
+  // éclairs + squelettes invoqués
+  necromancien: { label: 'Nécromancien',   emoji: '🧙', hp: 170, speed: 1.15, dmg: 12, aggro: 9.0, range: 9.0,  cd: 2.0,  gold: 80, radius: 0.62, boss: true, behavior: 'summon', bolt: 'purple', boltSpeed: 5.4, boltDmg: 12, summonCd: 9.0 }
 };
 const HERO = { hp: 100, speed: 3.6, radius: 0.40, atkRange: 1.7, atkArc: 0.25, atkDmg: 16, atkCd: 0.42 };
 const LIGHT_COLORS = ['#ffb347', '#ffd166', '#ff6b3d', '#ff4d6d', '#c06bff', '#6b8cff', '#4dd0e1', '#7dff8a', '#fff3e2'];
@@ -78,10 +88,40 @@ const MAP_DEFS = [
       ['statue', 4, 6], ['statue', 23, 8]
     ],
     herse: [12, 5], sortie: [12, 2]
+  },
+  {
+    id: 'labyrinthe', name: 'Le Labyrinthe du Nécromancien', emoji: '🧙', bossLabel: 'le nécromancien 🧙',
+    W: 25, H: 19,
+    rects: [[10, 15, 14, 17], [12, 13, 12, 14], [5, 10, 19, 12], [2, 8, 4, 12], [20, 8, 22, 12], [12, 7, 12, 9], [8, 4, 16, 6], [12, 3, 12, 3], [10, 1, 14, 2]],
+    start: [12, 16],
+    items: [
+      // torches (couleur pourpre dans la salle du boss et près de la sortie)
+      T(10, 17), T(14, 17), T(12, 13), T(5, 10), T(19, 12), T(2, 8), T(4, 12), T(20, 8), T(22, 12),
+      T(12, 8), T(8, 4), T(16, 4), T(8, 6), T(16, 6),
+      T(10, 1, { light: { color: '#c06bff', radius: 7.0, intensity: 1.05 } }), T(14, 2, { light: { color: '#c06bff', radius: 7.0, intensity: 1.05 } }),
+      // monstres
+      ['gobelin', 10, 11], ['gobelin', 14, 12], ['gobelin', 3, 9], ['gobelin', 21, 11], ['gobelin', 9, 5], ['gobelin', 15, 5], ['gobelin', 12, 10],
+      ['squelette', 6, 10], ['squelette', 18, 12], ['squelette', 8, 6], ['squelette', 16, 6], ['squelette', 11, 4],
+      ['chauveSouris', 13, 14], ['chauveSouris', 3, 11], ['chauveSouris', 21, 9], ['chauveSouris', 13, 8], ['chauveSouris', 4, 10],
+      ['necromancien', 12, 5],
+      // objets
+      ['cle', 2, 10], ['coffre', 3, 12], ['coffreVerrouille', 22, 8],
+      ['or', 2, 9], ['or', 21, 12], ['or', 9, 4], ['or', 14, 1],
+      ['piege', 12, 11], ['piege', 7, 12], ['piege', 17, 10], ['piege', 12, 14], ['piege', 10, 6], ['piege', 14, 6],
+      // pièges à déclencheur (flèches)
+      ['flecheur', 8, 10], ['flecheur', 16, 12], ['flecheur', 12, 7], ['flecheur', 14, 4],
+      // décor
+      ['tonneau', 10, 15], ['tonneau', 3, 8], ['tonneau', 21, 12],
+      ['caisse', 14, 17], ['caisse', 2, 12], ['caisse', 22, 11],
+      ['pilier', 10, 5], ['pilier', 14, 5],
+      ['os', 13, 16], ['os', 9, 11], ['os', 15, 11], ['os', 11, 4],
+      ['statue', 4, 8], ['statue', 20, 12]
+    ],
+    herse: [12, 3], sortie: [12, 2]
   }
 ];
 let mapIndex = 0;
-const mapStore = [null, null];
+const mapStore = MAP_DEFS.map(() => null);
 function currentMapInfo() { return MAP_DEFS[mapIndex] || MAP_DEFS[0]; }
 
 // ------------------------------------------------------------------ Qualité
@@ -103,6 +143,26 @@ function detectQuality() {
 function resolveQuality() { return qualityMode === 'auto' ? detectQuality() : qualityMode; }
 function loadQuality() { try { const v = localStorage.getItem(QUALITY_KEY); if (v && (v === 'auto' || QUALITIES[v])) qualityMode = v; } catch (e) {} }
 
+// ------------------------------------------------------------------ Aventure (records) et confort
+let adv = { best: {} };
+let conf = { fixedCam: false, bigUi: false, sound: true };
+function loadAdv() {
+  try { const raw = localStorage.getItem(ADV_KEY); const o = raw ? JSON.parse(raw) : null; if (o && o.best && typeof o.best === 'object') adv = { best: o.best }; } catch (e) { adv = { best: {} }; }
+}
+function saveAdv() { try { localStorage.setItem(ADV_KEY, JSON.stringify(adv)); } catch (e) {} }
+function loadConf() {
+  try {
+    const raw = localStorage.getItem(CONF_KEY); const o = raw ? JSON.parse(raw) : null;
+    if (o && typeof o === 'object') conf = { fixedCam: !!o.fixedCam, bigUi: !!o.bigUi, sound: o.sound !== false };
+  } catch (e) {}
+}
+function saveConf() { try { localStorage.setItem(CONF_KEY, JSON.stringify(conf)); } catch (e) {} }
+// Score d'un donjon : or ramassé + bonus de rapidité (maxi 480 points de temps)
+function scoreOf(t, g) { return Math.round(g * 10 + Math.max(0, 240 - t) * 2); }
+function totalScore() { let s = 0; for (const d of MAP_DEFS) { const b = adv.best[d.id]; if (b && typeof b.score === 'number') s += b.score; } return s; }
+function allDone() { return MAP_DEFS.every(d => adv.best[d.id]); }
+function fmtTime(t) { const s = Math.max(0, Math.round(t)); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); }
+
 // ------------------------------------------------------------------ État global
 let renderer, scene, camera, canvas;
 let tex, M, envRT;
@@ -116,7 +176,11 @@ let itemSeq = 1;
 let selectedId = null;
 let mode = 'play';        // 'play' | 'editor'
 let elapsed = 0;
-const game = { hp: HERO.hp, keys: 0, gold: 0, bossAlive: false, gateOpen: false, gateT: 0, over: false, win: false, atkCd: 0, invuln: 0, hurtT: 0 };
+const game = { hp: HERO.hp, keys: 0, gold: 0, bossAlive: false, gateOpen: false, gateT: 0, over: false, win: false, atkCd: 0, invuln: 0, hurtT: 0, time: 0, gateSfx: false };
+const bolts = [];              // projectiles (os, éclairs, flèches)
+const rings = [];              // cercles d'effet au sol (attaque de l'ogre, invocation)
+const flow = { dist: new Map(), t: -1 };  // champ de distance jusqu'au héros (cheminement des monstres)
+let pendingSummons = [];
 const cs = { x: 0, z: 0, yaw: Math.PI, speed: 0, phase: 0, swingT: 0, r: HERO.radius };
 const cam = { yaw: 0, zoom: 1, target: new THREE.Vector3(), focus: new THREE.Vector3(), ready: false };
 const joy = { x: 0, y: 0, active: false };
@@ -269,9 +333,39 @@ function makeGlow(color, size, y) {
   const sp = new THREE.Sprite(mat); sp.scale.set(size, size, 1); sp.position.y = y; sp.renderOrder = 3;
   return sp;
 }
+// Barre de vie au-dessus des monstres (sprite collé à la caméra)
+const BAR_H = { gobelin: 2.4, squelette: 2.65, chauveSouris: 2.95, ogre: 4.5, roiSquelette: 5.2, necromancien: 4.2 };
+function makeHpBar(entry, m) {
+  if (!BAR_H[entry.type] || typeof document === 'undefined') return;
+  const c = document.createElement('canvas'); c.width = 64; c.height = 10;
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace;
+  const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: t, transparent: true, depthTest: false, depthWrite: false }));
+  sp.renderOrder = 8; sp.visible = false;
+  const big = !!m.boss; sp.scale.set(big ? 1.5 : 0.85, big ? 0.19 : 0.12, 1);
+  scene.add(sp);
+  entry.bar = sp; entry.barCanvas = c; entry.barTex = t; entry.barDrawn = -1; entry.barY = BAR_H[entry.type];
+}
+function drawHpBar(entry) {
+  if (!entry.bar) return;
+  const f = Math.max(0, Math.min(1, entry.hp / entry.maxHp));
+  if (entry.barDrawn === f) return;
+  entry.barDrawn = f;
+  const g = entry.barCanvas.getContext('2d');
+  g.clearRect(0, 0, 64, 10);
+  g.fillStyle = 'rgba(6,10,14,0.86)'; g.fillRect(0, 0, 64, 10);
+  g.fillStyle = '#241010'; g.fillRect(2, 2, 60, 6);
+  g.fillStyle = f > 0.5 ? '#7dff8a' : f > 0.25 ? '#ffd166' : '#ff5c5c';
+  g.fillRect(2, 2, 60 * f, 6);
+  g.strokeStyle = 'rgba(255,255,255,0.55)'; g.lineWidth = 1; g.strokeRect(0.5, 0.5, 63, 9);
+  entry.barTex.needsUpdate = true;
+}
+function removeBar(entry) {
+  if (entry.bar) { scene.remove(entry.bar); entry.bar.material.dispose(); entry.barTex.dispose(); entry.bar = null; }
+}
 function addItem(type, x, z, rotY = 0, scale = 1, id = null, silent = false, light = null, tint = null) {
   const info = ITEM_TYPES[type]; if (!info) return null;
   const g = createItem(type, M);
+  if (id) { const mm = /^i(\d+)$/.exec(id); if (mm) itemSeq = Math.max(itemSeq, Number(mm[1]) + 1); }
   const entry = {
     id: id || ('i' + (itemSeq++)), type, x, z, rotY, scale,
     tint: tint || null, light: null, group: g,
@@ -295,9 +389,12 @@ function addItem(type, x, z, rotY = 0, scale = 1, id = null, silent = false, lig
   if (m) {
     entry.hp = m.hp; entry.maxHp = m.hp; entry.cd = 0.5 + Math.random() * 0.7;
     entry.radius = Math.max(entry.radius, m.radius || 0);
+    entry.slamT = 0; entry.slamCd = 1.2 + Math.random(); entry.summonCd = 3.0 + Math.random() * 2; entry.volleyCd = 0;
   }
+  if (type === 'flecheur') { entry.cd = 1.0; }
   scene.add(g);
   items.push(entry);
+  if (m) makeHpBar(entry, m);
   if (tint) applyTint(entry);
   if (!silent) autosave();
   return entry;
@@ -305,6 +402,7 @@ function addItem(type, x, z, rotY = 0, scale = 1, id = null, silent = false, lig
 function removeItem(entry) {
   const i = items.indexOf(entry); if (i >= 0) items.splice(i, 1);
   scene.remove(entry.group);
+  removeBar(entry);
   if (selectedId === entry.id) selectItem(null);
   autosave();
 }
@@ -330,7 +428,7 @@ function buildMap(i) {
 function mapData() {
   return {
     v: 1,
-    items: items.map(e => {
+    items: items.filter(e => !e.temp).map(e => {
       const o = { id: e.id, type: e.type, x: +e.x.toFixed(3), z: +e.z.toFixed(3), rotY: +e.rotY.toFixed(3), scale: +e.scale.toFixed(3) };
       if (e.tint) o.tint = e.tint;
       if (e.light) o.light = { color: e.light.color, radius: e.light.radius, intensity: e.light.intensity };
@@ -347,11 +445,13 @@ function loadMaps() {
     const m = saved && saved.v === 1 && Array.isArray(saved.maps) ? saved.maps[i] : null;
     mapStore[i] = (m && validItems(m.items)) ? { v: 1, items: m.items } : { v: 1, items: buildMap(i) };
   }
-  mapIndex = (saved && saved.active === 1) ? 1 : 0;
+  const act = saved && typeof saved.active === 'number' ? Math.floor(saved.active) : 0;
+  mapIndex = Math.max(0, Math.min(MAP_DEFS.length - 1, act));
 }
 function applyMapItems() {
-  for (const e of [...items]) { scene.remove(e.group); }
+  for (const e of [...items]) { scene.remove(e.group); removeBar(e); }
   items.length = 0; selectedId = null;
+  clearFx();
   const data = mapStore[mapIndex];
   if (data && Array.isArray(data.items)) {
     for (const it of data.items) {
@@ -425,21 +525,35 @@ function hitHero(dmg) {
   if (game.hp <= 0) loseGame();
   return true;
 }
-function showEnd(ico, title, txt) {
+function showEnd(ico, title, txt, showNext) {
   ui.endIco.textContent = ico; ui.endTitle.textContent = title; ui.endTxt.textContent = txt;
+  ui.btnNext.classList.toggle('hidden', !showNext);
+  if (showNext) {
+    const next = MAP_DEFS[mapIndex + 1];
+    ui.btnNext.textContent = '▶ ' + next.emoji + ' ' + next.name;
+  }
   ui.end.classList.remove('hidden');
   game.over = true;
 }
 function winGame() {
   if (game.over) return;
   game.win = true;
+  sfx('win');
   const info = currentMapInfo();
-  showEnd('🏆', 'Victoire !', 'Tu as vaincu ' + info.bossLabel + ' et traversé la sortie : ' + info.name + '. Or ramassé : ' + game.gold + ' pièces.');
+  const t = game.time, g = game.gold, sc = scoreOf(t, g);
+  const prev = adv.best[info.id];
+  const record = !prev || sc > prev.score;
+  if (record) { adv.best[info.id] = { time: +t.toFixed(1), gold: g, score: sc }; saveAdv(); }
+  let txt = 'Tu as vaincu ' + info.bossLabel + ' et traversé la sortie : ' + info.name + '.';
+  txt += '\n⏱️ Temps : ' + fmtTime(t) + '  ·  💰 Or : ' + g + '  ·  ⭐ Score : ' + sc + (record ? '  (nouveau record !)' : '  (record : ' + prev.score + ')');
+  txt += '\n🏆 Score total de l\'aventure : ' + totalScore() + (allDone() ? ' — Aventure terminée !' : ' / ' + MAP_DEFS.length + ' donjons');
+  showEnd('🏆', 'Victoire !', txt, mapIndex + 1 < MAP_DEFS.length);
 }
 function loseGame() {
   if (game.over) return;
   game.win = false;
-  showEnd('💀', 'Défaite…', 'Tu es tombé dans ' + currentMapInfo().name + '. Réessaie : les monstres et les pièges ne t\'attendent pas !');
+  sfx('lose');
+  showEnd('💀', 'Défaite…', 'Tu es tombé dans ' + currentMapInfo().name + '. Réessaie : les monstres et les pièges ne t\'attendent pas !', false);
 }
 function toast(msg) {
   if (!ui.toast) return;
@@ -453,14 +567,23 @@ function startRun() {
   const st = c2w(def.start[0], def.start[1]);
   cs.x = st.x; cs.z = st.z; cs.yaw = Math.PI; cs.speed = 0; cs.swingT = 0; cs.phase = 0;
   game.hp = HERO.hp; game.keys = 0; game.gold = 0; game.atkCd = 0; game.invuln = 0.6; game.over = false; game.win = false;
-  game.gateOpen = false; game.gateT = 0; game.bossAlive = false;
+  game.gateOpen = false; game.gateT = 0; game.bossAlive = false; game.time = 0; game.gateSfx = false;
+  clearFx();
+  // enlève les squelettes invoqués par le nécromancien
+  for (const e of [...items]) {
+    if (!e.temp) continue;
+    const i = items.indexOf(e); if (i >= 0) items.splice(i, 1);
+    scene.remove(e.group); removeBar(e);
+    if (selectedId === e.id) selectItem(null);
+  }
   // remet les objets de jeu à zéro
   for (const e of items) {
     const m = MONSTERS[e.type];
-    if (m) { e.alive = true; e.hp = m.hp; e.aggro = false; e.cd = 0.5 + Math.random() * 0.7; e.swingT = 0; e.x = e.home.x; e.z = e.home.z; e.tx = e.x; e.tz = e.z; e.group.visible = true; applyTransform(e); }
+    if (m) { e.alive = true; e.hp = m.hp; e.maxHp = m.hp; e.aggro = false; e.cd = 0.5 + Math.random() * 0.7; e.swingT = 0; e.x = e.home.x; e.z = e.home.z; e.tx = e.x; e.tz = e.z; e.group.visible = true; applyTransform(e); e.slamT = 0; e.slamCd = 1.2 + Math.random(); e.summonCd = 3.0 + Math.random() * 2; e.barDrawn = -1; if (e.bar) e.bar.visible = false; }
     else if (e.type === 'cle' || e.type === 'or') { e.taken = false; e.group.visible = true; }
     else if (e.type === 'coffre' || e.type === 'coffreVerrouille') { e.opened = false; closeChest(e); }
     else if (e.type === 'piege') { e.cd = 0; }
+    else if (e.type === 'flecheur') { e.cd = 1.0; }
     if (m && m.boss) { game.bossAlive = true; }
   }
   if (!game.bossAlive) game.gateOpen = true;
@@ -478,22 +601,29 @@ function startRun() {
 function damageMonster(e, dmg) {
   const m = MONSTERS[e.type]; if (!m || !e.alive) return;
   e.hp -= dmg; e.aggro = true; e.swingT = Math.max(e.swingT, 0.18);
+  sfx(m.boss ? 'bossHit' : 'hit');
   if (e.hp <= 0) {
-    e.alive = false; e.hp = 0; e.group.visible = false;
+    e.alive = false; e.hp = 0; e.group.visible = false; e.slamT = 0;
+    if (e.bar) e.bar.visible = false;
     game.gold += m.gold;
-    toast(m.boss ? '☠️ ' + m.label + ' vaincu ! La herse s\'ouvre ⛓️.' : '⚔️ ' + m.label + ' vaincu ! +' + m.gold + ' or');
+    sfx('kill');
+    toast(m.boss ? '☠️ ' + m.label + ' vaincu ! La herse s\'ouvre ⛓️.' : m.emoji + ' ' + m.label + ' vaincu ! +' + m.gold + ' or');
     updateHud();
     if (m.boss) {
+      // les squelettes invoqués par le nécromancien tombent en poussière
+      if (e.type === 'necromancien') {
+        for (const o of items) if (o.temp && o.alive) { o.alive = false; o.group.visible = false; if (o.bar) o.bar.visible = false; }
+      }
       let anyBoss = false;
       for (const o of items) { const om = MONSTERS[o.type]; if (om && om.boss && o.alive) anyBoss = true; }
-      if (!anyBoss) { game.bossAlive = false; game.gateOpen = true; }
+      if (!anyBoss) { game.bossAlive = false; game.gateOpen = true; sfx('gate'); }
     }
   }
 }
 function doAttack() {
   if (mode !== 'play' || game.over) return;
   if (game.atkCd > 0) return;
-  game.atkCd = HERO.atkCd; cs.swingT = 0.28;
+  game.atkCd = HERO.atkCd; cs.swingT = 0.28; sfx('swing');
   // visée automatique vers le monstre le plus proche
   let best = null, bd = 2.5;
   for (const e of items) {
@@ -515,9 +645,145 @@ function doAttack() {
   }
 }
 
+// ------------------------------------------------------------------ Cheminement (BFS), projectiles, cercles d'effet
+function computeFlow() {
+  flow.dist = new Map();
+  if (!grid) { flow.t = elapsed; return; }
+  const hc = cellOf(cs.x, cs.z);
+  const sk = hc.c + ',' + hc.r;
+  if (!grid.floor.has(sk)) { flow.t = elapsed; return; }
+  flow.dist.set(sk, 0);
+  const q = [[hc.c, hc.r]];
+  for (let qi = 0; qi < q.length; qi++) {
+    const c = q[qi][0], r = q[qi][1], d = flow.dist.get(c + ',' + r);
+    for (const [dc, dr] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+      const nc = c + dc, nr = r + dr, nk = nc + ',' + nr;
+      if (flow.dist.has(nk) || !grid.floor.has(nk)) continue;
+      let blocked = false;
+      if (!game.gateOpen) {
+        // herse fermée : on teste plusieurs points entre les deux cases
+        for (const t of [0.25, 0.5, 0.75]) {
+          const w = c2w(c + dc * t, r + dr * t);
+          if (solidPoint(w.x, w.z, 0.02)) { blocked = true; break; }
+        }
+      }
+      if (blocked) continue;
+      flow.dist.set(nk, d + 1); q.push([nc, nr]);
+    }
+  }
+  flow.t = elapsed;
+}
+function flowDir(e) {
+  const hc = cellOf(e.x, e.z);
+  const cur = flow.dist.get(hc.c + ',' + hc.r);
+  if (cur === undefined) return null;
+  if (cur <= 0) {
+    // même case que le héros : on vise le héros directement
+    const dx = cs.x - e.x, dz = cs.z - e.z, l = Math.hypot(dx, dz);
+    return l > 0.01 ? { x: dx / l, z: dz / l } : null;
+  }
+  let best = cur, bx = 0, bz = 0;
+  for (const [dc, dr] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+    const v = flow.dist.get((hc.c + dc) + ',' + (hc.r + dr));
+    if (v !== undefined && v < best) {
+      best = v; const w = c2w(hc.c + dc, hc.r + dr);
+      bx = w.x - e.x; bz = w.z - e.z;
+    }
+  }
+  const l = Math.hypot(bx, bz);
+  return l > 0.001 ? { x: bx / l, z: bz / l } : null;
+}
+// avance vers (dirX, dirZ) ; si un mur ou la herse bloque, suit le chemin BFS
+function chaseMove(e, dirX, dirZ, speed, dt, rad) {
+  const sp = speed * dt;
+  let moved = tryMove(e, dirX * sp, dirZ * sp, rad);
+  if (!moved) {
+    const fd = flowDir(e);
+    if (fd) moved = tryMove(e, fd.x * sp, fd.z * sp, rad);
+  }
+  if (!moved) {
+    // petit pas de côté pour se décaler d'un coin de mur
+    const a = e.phase + elapsed * 1.7;
+    tryMove(e, Math.cos(a) * sp * 0.8, Math.sin(a) * sp * 0.8, rad);
+  }
+  return moved;
+}
+let boltBoneGeo = null, boltArrowGeo = null, boltOrbGeo = null, boltPurpleMat = null, ringGeo = null;
+function spawnBolt(kind, x, z, angle, speed, dmg) {
+  let mesh;
+  const y = kind === 'bone' ? 0.75 : kind === 'arrow' ? 0.55 : 0.8;
+  if (kind === 'bone') {
+    if (!boltBoneGeo) boltBoneGeo = new THREE.SphereGeometry(0.1, 6, 5);
+    mesh = new THREE.Mesh(boltBoneGeo, M.bone); mesh.scale.set(0.75, 0.75, 2.3);
+  } else if (kind === 'arrow') {
+    if (!boltArrowGeo) boltArrowGeo = new THREE.ConeGeometry(0.07, 0.5, 6).rotateX(Math.PI / 2);
+    mesh = new THREE.Mesh(boltArrowGeo, M.trapMetal);
+  } else {
+    if (!boltOrbGeo) boltOrbGeo = new THREE.IcosahedronGeometry(0.13, 1);
+    if (!boltPurpleMat) boltPurpleMat = new THREE.MeshBasicMaterial({ color: 0xc06bff });
+    mesh = new THREE.Mesh(boltOrbGeo, boltPurpleMat);
+  }
+  mesh.rotation.y = angle;
+  mesh.position.set(x, y, z);
+  scene.add(mesh);
+  bolts.push({ mesh, x, z, y, vx: Math.sin(angle) * speed, vz: Math.cos(angle) * speed, life: 2.6, dmg, kind });
+}
+function updateBolts(dt) {
+  for (let i = bolts.length - 1; i >= 0; i--) {
+    const b = bolts[i]; b.life -= dt;
+    b.x += b.vx * dt; b.z += b.vz * dt;
+    b.mesh.position.set(b.x, b.y + 0.05 * Math.sin(elapsed * 18 + i), b.z);
+    let dead = b.life <= 0;
+    if (!dead && solidPoint(b.x, b.z, 0.02)) dead = true;
+    if (!dead && !game.over && mode === 'play') {
+      const d = Math.hypot(cs.x - b.x, cs.z - b.z);
+      if (d < 0.5) { if (hitHero(b.dmg)) sfx('hurt'); dead = true; }
+    }
+    if (dead) { scene.remove(b.mesh); bolts.splice(i, 1); }
+  }
+}
+function spawnRing(x, z, radius, dur, color, startR) {
+  if (!ringGeo) ringGeo = new THREE.RingGeometry(0.86, 1.0, 40);
+  const mesh = new THREE.Mesh(ringGeo, new THREE.MeshBasicMaterial({ color: new THREE.Color(color), transparent: true, opacity: 0.85, side: THREE.DoubleSide, depthWrite: false, blending: THREE.AdditiveBlending }));
+  mesh.rotation.x = -Math.PI / 2; mesh.position.set(x, 0.07, z); mesh.scale.setScalar(startR || 0.25); mesh.renderOrder = 5;
+  scene.add(mesh);
+  rings.push({ mesh, x, z, radius, dur, t: 0, startR: startR || 0.25 });
+}
+function updateRings(dt) {
+  for (let i = rings.length - 1; i >= 0; i--) {
+    const r = rings[i]; r.t += dt;
+    const k = Math.min(1, r.t / r.dur);
+    const e = 1 - (1 - k) * (1 - k);
+    r.mesh.scale.setScalar(r.startR + (r.radius - r.startR) * e);
+    r.mesh.material.opacity = (1 - k * 0.85) * 0.85;
+    if (k >= 1) { scene.remove(r.mesh); r.mesh.material.dispose(); rings.splice(i, 1); }
+  }
+}
+function clearFx() {
+  for (const b of bolts) scene.remove(b.mesh);
+  bolts.length = 0;
+  for (const r of rings) { scene.remove(r.mesh); r.mesh.material.dispose(); }
+  rings.length = 0;
+  pendingSummons = [];
+  flow.dist = new Map(); flow.t = -1;
+}
+function updateMonsterBars() {
+  for (const e of items) {
+    if (!e.bar) continue;
+    const m = MONSTERS[e.type];
+    const show = mode === 'play' && !game.over && !!m && e.alive && e.hp < e.maxHp;
+    e.bar.visible = show;
+    if (!show) continue;
+    const info = ITEM_TYPES[e.type];
+    e.bar.position.set(e.x, e.barY * e.group.scale.y / (info.size || 1), e.z);
+    drawHpBar(e);
+  }
+}
+
 // ------------------------------------------------------------------ Mise à jour du jeu
 function updateGame(dt) {
-  // timers
+  // timers et chrono
+  game.time += dt;
   game.atkCd = Math.max(0, game.atkCd - dt);
   game.invuln = Math.max(0, game.invuln - dt);
   cs.swingT = Math.max(0, cs.swingT - dt);
@@ -542,26 +808,131 @@ function updateGame(dt) {
     cs.yaw += dy * Math.min(1, dt * 14);
   } else cs.speed = 0;
 
+  // cheminement : recalculé souvent, seulement si un monstre chasse
+  if (elapsed - flow.t > 0.16) computeFlow();
+
   // monstres
+  pendingSummons = [];
   for (const e of items) {
     const m = MONSTERS[e.type]; if (!m || !e.alive) continue;
     e.cd = Math.max(0, e.cd - dt);
     e.swingT = Math.max(0, e.swingT - dt);
+    if (e.slamCd > 0) e.slamCd = Math.max(0, e.slamCd - dt);
+    if (e.summonCd > 0) e.summonCd -= dt;
     const dx = cs.x - e.x, dz = cs.z - e.z; const d = Math.hypot(dx, dz);
     const rad = e.radius || 0.4;
+
+    // attaque au sol de l'ogre en cours : il ne bouge plus
+    if (e.slamT > 0 && !game.over) {
+      e.slamT -= dt;
+      e.group.rotation.y = Math.atan2(dx, dz);
+      if (e.slamT <= 0) {
+        e.slamT = 0;
+        spawnRing(e.x, e.z, m.slamRadius, 0.32, '#ffb347', 0.5);
+        sfx('slam');
+        if (Math.hypot(cs.x - e.x, cs.z - e.z) <= m.slamRadius + cs.r * 0.4) hitHero(m.slamDmg);
+      }
+      continue;
+    }
+    if (game.over) continue;
+
     if (d < m.aggro) {
       e.aggro = true;
-      if (d > m.range + rad * 0.35) {
-        const sp = m.speed * dt;
-        if (d > 0.001) { tryMove(e, dx / d * sp, dz / d * sp, rad); e.group.rotation.y = Math.atan2(dx, dz); }
-        e.group.position.set(e.x, 0, e.z);
-      } else {
-        e.group.rotation.y = Math.atan2(dx, dz);
-        if (e.cd <= 0) {
-          e.cd = m.cd; e.swingT = 0.3;
-          if (d <= m.range + rad) hitHero(m.dmg);
+      const ux = d > 0.001 ? dx / d : 0, uz = d > 0.001 ? dz / d : 1;
+      const ang = Math.atan2(dx, dz);
+      switch (m.behavior) {
+        case 'ranged': {
+          // squelette : garde ses distances et lance des os
+          if (d > m.range) chaseMove(e, ux, uz, m.speed, dt, rad);
+          else if (d < m.minRange) {
+            const sp = m.speed * 0.9 * dt;
+            if (!tryMove(e, -ux * sp, -uz * sp, rad)) tryMove(e, (-ux * 0.5 - uz * 0.86) * sp * 0.8, (-uz * 0.5 + ux * 0.86) * sp * 0.8, rad);
+          }
+          e.group.rotation.y = ang;
+          if (e.cd <= 0 && d < 6.5) {
+            e.cd = m.cd; e.swingT = 0.3;
+            spawnBolt('bone', e.x + ux * 0.45, e.z + uz * 0.45, ang, m.boltSpeed, m.dmg);
+            sfx('bolt');
+          }
+          break;
+        }
+        case 'erratic': {
+          // chauve-souris : zigzag autour de la direction du héros
+          const zig = Math.sin(elapsed * 6 + e.phase) * 0.95;
+          let tx2 = ux - uz * zig, tz2 = uz + ux * zig; const tl = Math.hypot(tx2, tz2) || 1;
+          chaseMove(e, tx2 / tl, tz2 / tl, m.speed, dt, rad);
+          e.group.rotation.y = ang;
+          if (d <= m.range + rad && e.cd <= 0) { e.cd = m.cd; e.swingT = 0.25; hitHero(m.dmg); }
+          break;
+        }
+        case 'slam': {
+          // ogre : approche, puis frappe le sol en zone (cercle orange d'alerte)
+          if (d <= m.slamRange) {
+            if (e.slamCd <= 0) {
+              e.slamCd = m.slamCd; e.slamT = m.slamWindup; e.cd = m.slamWindup + 0.5;
+              spawnRing(e.x, e.z, m.slamRadius, m.slamWindup, '#ff6b3d', 0.3);
+              sfx('telegraph');
+            } else if (d <= m.range + rad && e.cd <= 0) {
+              e.cd = 1.2; e.swingT = 0.3; hitHero(m.dmg);
+            }
+            e.group.rotation.y = ang;
+          } else {
+            chaseMove(e, ux, uz, m.speed, dt, rad);
+            e.group.rotation.y = ang;
+            if (d <= m.range + rad && e.cd <= 0) { e.cd = 1.2; e.swingT = 0.3; hitHero(m.dmg); }
+          }
+          break;
+        }
+        case 'volley': {
+          // roi squelette : épée au contact, salve de trois éclairs à distance
+          if (d > 4.4) chaseMove(e, ux, uz, m.speed, dt, rad);
+          e.group.rotation.y = ang;
+          if (d <= m.range + rad) {
+            if (e.cd <= 0) { e.cd = m.cd; e.swingT = 0.3; hitHero(m.dmg); }
+          } else if (e.cd <= 0 && d < 9.5) {
+            e.cd = 2.4; e.swingT = 0.3;
+            for (const off of [-0.34, 0, 0.34]) spawnBolt('purple', e.x + ux * 0.6, e.z + uz * 0.6, ang + off, m.boltSpeed, m.boltDmg);
+            sfx('bolt');
+          }
+          break;
+        }
+        case 'summon': {
+          // nécromancien : reste à distance, tire des éclairs et invoque des squelettes
+          if (d < 3.8) {
+            const sp = m.speed * 0.9 * dt;
+            if (!tryMove(e, -ux * sp, -uz * sp, rad)) tryMove(e, (-ux * 0.5 - uz * 0.86) * sp * 0.8, (-uz * 0.5 + ux * 0.86) * sp * 0.8, rad);
+          } else if (d > 6.4) chaseMove(e, ux, uz, m.speed, dt, rad);
+          e.group.rotation.y = ang;
+          if (e.summonCd <= 0) {
+            e.summonCd = m.summonCd;
+            let count = 0; for (const o of items) if (o.temp && o.alive) count++;
+            if (count < 4) {
+              let added = 0;
+              for (let k = 0; k < 2; k++) {
+                const a = Math.random() * 6.283, r = 1.3 + Math.random() * 0.5;
+                let sx = e.x + Math.cos(a) * r, sz = e.z + Math.sin(a) * r;
+                if (!canStand(sx, sz, 0.42)) { sx = e.x; sz = e.z + 1.0; if (!canStand(sx, sz, 0.42)) continue; }
+                pendingSummons.push({ x: sx, z: sz }); added++;
+                spawnRing(sx, sz, 0.7, 0.6, '#c06bff', 0.1);
+              }
+              if (added) { sfx('summon'); toast('🧙 Le nécromancien invoque des squelettes !'); }
+            }
+          }
+          if (e.cd <= 0 && d < 9.5) {
+            e.cd = m.cd; e.swingT = 0.3;
+            spawnBolt('purple', e.x + ux * 0.55, e.z + uz * 0.55, ang, m.boltSpeed, m.boltDmg);
+            sfx('bolt');
+          }
+          break;
+        }
+        default: {
+          // gobelin : fonce et frappe au corps à corps
+          chaseMove(e, ux, uz, m.speed, dt, rad);
+          e.group.rotation.y = ang;
+          if (d <= m.range + rad && e.cd <= 0) { e.cd = m.cd; e.swingT = 0.3; hitHero(m.dmg); }
         }
       }
+      e.group.position.set(e.x, 0, e.z);
     } else if (e.aggro) {
       // rentre chez lui
       const hx = e.home.x - e.x, hz = e.home.z - e.z; const hd = Math.hypot(hx, hz);
@@ -578,6 +949,12 @@ function updateGame(dt) {
       if (td > 0.12) { const sp = m.speed * 0.32 * dt; tryMove(e, tx / td * sp, tz / td * sp, rad); e.group.rotation.y = Math.atan2(tx, tz); e.group.position.set(e.x, 0, e.z); }
     }
   }
+  // squelettes invoqués par le nécromancien (jamais sauvegardés dans la carte)
+  for (const s of pendingSummons) {
+    const sk = addItem('squelette', s.x, s.z, 0, 1, null, true, null, null);
+    if (sk) { sk.temp = true; sk.aggro = true; sk.cd = 1.1; }
+  }
+  pendingSummons = [];
 
   // objets interactifs
   if (!game.over) {
@@ -585,23 +962,35 @@ function updateGame(dt) {
       if (e.taken) { if (e.group.visible) e.group.visible = false; continue; }
       const dx = e.x - cs.x, dz = e.z - cs.z; const d = Math.hypot(dx, dz);
       if (e.type === 'cle') {
-        if (d < 0.7) { e.taken = true; e.group.visible = false; game.keys++; toast('🔑 Clé trouvée ! Elle ouvre le coffre verrouillé.'); updateHud(); }
+        if (d < 0.7) { e.taken = true; e.group.visible = false; game.keys++; sfx('key'); toast('🔑 Clé trouvée ! Elle ouvre le coffre verrouillé.'); updateHud(); }
       } else if (e.type === 'or') {
-        if (d < 0.68) { e.taken = true; e.group.visible = false; game.gold += 15; toast('💰 +15 or'); updateHud(); }
+        if (d < 0.68) { e.taken = true; e.group.visible = false; game.gold += 15; sfx('coin'); toast('💰 +15 or'); updateHud(); }
       } else if (e.type === 'coffre' || e.type === 'coffreVerrouille') {
         const locked = e.type === 'coffreVerrouille';
         if (!e.opened && d < 1.02) {
           if (locked && game.keys <= 0) hintOnce('🔐 Ce coffre est verrouillé : trouve la clé 🔑 dans une autre salle.');
           else {
             if (locked) game.keys--;
-            e.opened = true; openChest(e);
+            e.opened = true; openChest(e); sfx('chest');
             const gain = locked ? 35 : 20; game.gold += gain;
             toast((locked ? '🔐 Coffre déverrouillé ! +' : '🧰 Coffre ouvert ! +') + gain + ' or'); updateHud();
           }
         }
       } else if (e.type === 'piege') {
         e.cd = Math.max(0, e.cd - dt);
-        if (d < 0.62 && e.cd <= 0) { e.cd = 1.7; e.swingT = 0.3; hitHero(10); }
+        if (d < 0.62 && e.cd <= 0) { e.cd = 1.7; e.swingT = 0.3; sfx('trap'); hitHero(10); }
+      } else if (e.type === 'flecheur') {
+        // piège à déclencheur : tire une flèche vers le héros quand il approche
+        e.cd = Math.max(0, e.cd - dt);
+        if (d < 5.4 && d > 0.4) {
+          e.group.rotation.y = Math.atan2(dx, dz);
+          if (e.cd <= 0) {
+            e.cd = 2.4; e.swingT = 0.3;
+            const a = Math.atan2(dx, dz);
+            spawnBolt('arrow', e.x + Math.sin(a) * 0.72, e.z + Math.cos(a) * 0.72, a, 7.5, 8);
+            sfx('trap'); sfx('bolt');
+          }
+        }
       } else if (e.type === 'sortie') {
         if (d < 0.8) {
           if (game.gateOpen) winGame();
@@ -644,6 +1033,15 @@ function updateAnimatedItems(dt) {
         if (a.wingR) a.wingR.rotation.z = -Math.sin(elapsed * 17 + e.phase) * 0.6 * fly;
         if (a.rig) a.rig.position.y = a.baseY + Math.sin(elapsed * 3.4 + e.phase) * 0.12;
       }
+    } else if (e.type === 'necromancien') {
+      // orbe qui palpite, robe qui lévite, bâton qui se lève
+      if (a.orb) { const s = 1 + 0.14 * Math.sin(elapsed * 4 + e.phase); a.orb.scale.setScalar(s); a.orb.position.y = 1.05 + 0.07 * Math.sin(elapsed * 2.6 + e.phase); }
+      if (a.rig) a.rig.position.y = e.alive ? 0.05 + Math.sin(elapsed * 2 + e.phase) * 0.06 : 0;
+      if (a.armR) {
+        if (e.swingT > 0) { const k = 1 - e.swingT / 0.3; a.armR.rotation.x = -Math.sin(clamp(k, 0, 1) * Math.PI) * 0.85; }
+        else a.armR.rotation.x = 0;
+      }
+      if (e.alive === false) e.group.visible = false;
     } else if (a.armR) {
       // bras qui frappe (gobelin, squelette, ogre, roi squelette, chevalier)
       if (e.swingT > 0) {
@@ -720,6 +1118,9 @@ function frame() {
   elapsed += dt;
   if (mode === 'play' && !game.over) updateGame(dt);
   else if (mode === 'play') { game.atkCd = 0; }
+  if (mode === 'play') updateBolts(dt);
+  updateRings(dt);
+  updateMonsterBars();
   updateAnimatedItems(dt);
   updateCharacterAnim(dt);
   updateCamera(dt);
@@ -840,6 +1241,73 @@ function resetMap() {
   if (mode === 'play') startRun();
 }
 
+// ------------------------------------------------------------------ Partager / importer une carte
+function shareData() {
+  return items.filter(e => !e.temp).map(e => {
+    const o = { t: e.type, x: +e.x.toFixed(2), z: +e.z.toFixed(2) };
+    if (e.rotY) o.r = +e.rotY.toFixed(3);
+    if (e.scale !== 1) o.s = +e.scale.toFixed(2);
+    if (e.tint) o.c = e.tint;
+    if (e.light) o.l = { c: e.light.color, r: +e.light.radius.toFixed(1), i: +e.light.intensity.toFixed(2) };
+    return o;
+  });
+}
+function encodeMap() { return 'DD1.' + btoa(unescape(encodeURIComponent(JSON.stringify(shareData())))); }
+function decodeShare(code) {
+  const m = /^\s*DD1\.([A-Za-z0-9+/=\s]+)\s*$/.exec(String(code || ''));
+  if (!m) return null;
+  let arr;
+  try { arr = JSON.parse(decodeURIComponent(escape(atob(m[1].replace(/\s+/g, ''))))); } catch (e) { return null; }
+  if (!Array.isArray(arr) || !arr.length || arr.length > 400) return null;
+  const out = [];
+  for (const it of arr) {
+    if (!it || typeof it !== 'object' || !ITEM_TYPES[it.t]) return null;
+    const num = (v, d) => (typeof v === 'number' && isFinite(v) ? v : d);
+    const e = { type: it.t, x: clamp(num(it.x, 0), -60, 60), z: clamp(num(it.z, 0), -60, 60), rotY: num(it.r, 0), scale: clamp(num(it.s, 1), 0.4, 3) };
+    if (typeof it.c === 'string' && /^#[0-9a-fA-F]{6}$/.test(it.c)) e.tint = it.c;
+    if (it.l && typeof it.l === 'object') {
+      e.light = {
+        color: /^#[0-9a-fA-F]{6}$/.test(it.l.c || '') ? it.l.c : (ITEM_TYPES[it.t].light ? ITEM_TYPES[it.t].light.color : '#ffb347'),
+        radius: clamp(num(it.l.r, 6), 3, 12), intensity: clamp(num(it.l.i, 0.95), 0, 2)
+      };
+    } else if (ITEM_TYPES[it.t].light) e.light = Object.assign({}, ITEM_TYPES[it.t].light);
+    out.push(e);
+  }
+  return out;
+}
+let shareMode = 'export';
+function openShare(m) {
+  shareMode = m;
+  const exp = m === 'export';
+  ui.shareTitle.textContent = exp ? '📤 Partager ce donjon' : '📥 Importer une carte';
+  ui.shareHint.textContent = exp
+    ? 'Copie ce code et donne-le à un ami. Il l\'importe avec 📥 dans le donjon affiché : tout le plateau arrive (monstres, torches, décors).'
+    : 'Colle ici un code reçu (il commence par DD1.) puis touche Importer ce code. La carte du donjon affiché sera remplacée.';
+  ui.shareCode.value = exp ? encodeMap() : '';
+  ui.shareCode.readOnly = exp;
+  ui.shareCopy.classList.toggle('hidden', !exp);
+  ui.shareLoad.classList.toggle('hidden', exp);
+  ui.share.classList.remove('hidden');
+}
+function closeShare() { ui.share.classList.add('hidden'); }
+async function copyShare() {
+  const code = ui.shareCode.value;
+  let ok = false;
+  try { if (navigator.clipboard && navigator.clipboard.writeText) { await navigator.clipboard.writeText(code); ok = true; } } catch (e) {}
+  if (!ok) { try { ui.shareCode.focus(); ui.shareCode.select(); ok = document.execCommand('copy'); } catch (e) {} }
+  toast(ok ? '📋 Code copié !' : 'Sélectionne le code et copie-le à la main.');
+}
+function importShare() {
+  const list = decodeShare(ui.shareCode.value);
+  if (!list) { toast('⚠️ Code invalide. Vérifie qu\'il commence par DD1. et qu\'il est complet.'); return; }
+  syncCurrentMap();
+  mapStore[mapIndex] = { v: 1, items: list };
+  applyMapItems();
+  saveNow(true);
+  closeShare();
+  toast('📥 Carte importée dans ' + currentMapInfo().name + ' (' + list.length + ' objets).');
+}
+
 // ------------------------------------------------------------------ Changer de donjon / mode
 function updateMapButton() {
   if (!ui.btnMap) return;
@@ -847,9 +1315,10 @@ function updateMapButton() {
   ui.btnMap.textContent = '🗺️ ' + (mapIndex + 1) + '/' + MAP_DEFS.length + ' ›';
   ui.btnMap.setAttribute('aria-label', 'Changer de donjon (actuel : ' + info.name + ')');
 }
-function switchMap() {
+function switchMap() { goToMap((mapIndex + 1) % MAP_DEFS.length); }
+function goToMap(idx) {
   syncCurrentMap();
-  mapIndex = (mapIndex + 1) % MAP_DEFS.length;
+  mapIndex = ((idx % MAP_DEFS.length) + MAP_DEFS.length) % MAP_DEFS.length;
   buildBoard(currentMapInfo());
   applyMapItems();
   saveNow(true);
@@ -868,10 +1337,12 @@ function setMode(m) {
     cam.target.set(cs.x, 0, cs.z);
     selectItem(null);
     ui.edStatus.textContent = 'Les modifications sont sauvegardées sur ce téléphone';
+    setAmbient(false);
   } else {
     selectItem(null);
     syncCurrentMap();
     saveNow(true);
+    if (audioReady && conf.sound) setAmbient(true);
     // si on revient au jeu : on repart du début du donjon avec les objets placés
     startRun();
   }
@@ -942,11 +1413,35 @@ function onResize() {
 }
 
 // ------------------------------------------------------------------ Entrées (pointeur, joystick, clavier)
+let audioReady = false;
+function wakeAudio() {
+  initSound();
+  if (!audioReady) { audioReady = true; if (mode === 'play' && conf.sound) setAmbient(true); }
+}
+function applyConf() {
+  document.body.classList.toggle('ui-large', !!conf.bigUi);
+  if (ui.btnSound) {
+    ui.btnSound.textContent = conf.sound ? '🔊' : '🔇';
+    ui.btnSound.classList.toggle('off', !conf.sound);
+    ui.btnSound.setAttribute('aria-label', conf.sound ? 'Couper le son' : 'Remettre le son');
+  }
+  if (ui.optFixedCam) ui.optFixedCam.checked = !!conf.fixedCam;
+  if (ui.optBigUi) ui.optBigUi.checked = !!conf.bigUi;
+  setSoundEnabled(!!conf.sound);
+  if (conf.sound && audioReady && mode === 'play') setAmbient(true);
+}
+function toggleSound() {
+  conf.sound = !conf.sound; saveConf(); audioReady = true;
+  if (conf.sound) initSound();
+  applyConf();
+  sfx('click');
+}
 const pointers = new Map();
 let drag = null;
 function bindPointer() {
   canvas.addEventListener('pointerdown', (e) => {
     if (e.button !== undefined && e.button > 0 && e.pointerType === 'mouse') return;
+    wakeAudio();
     canvas.setPointerCapture(e.pointerId);
     pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
     if (pointers.size === 2) {
@@ -978,7 +1473,7 @@ function bindPointer() {
       const d = Math.hypot(a.x - b.x, a.y - b.y) || 1;
       cam.zoom = clamp(drag.zoom0 * (drag.d0 / d), 0.72, 1.95);
       const mx = (a.x + b.x) / 2, my = (a.y + b.y) / 2;
-      if (mode === 'play') cam.yaw -= (mx - drag.midX) * 0.006;
+      if (mode === 'play' && !conf.fixedCam) cam.yaw -= (mx - drag.midX) * 0.006;
       drag.midX = mx; drag.midY = my;
       return;
     }
@@ -1002,7 +1497,7 @@ function bindPointer() {
     } else if (drag.kind === 'orbit') {
       const dx = e.clientX - drag.lastX; drag.lastX = e.clientX; drag.lastY = e.clientY;
       drag.moved += Math.abs(dx);
-      cam.yaw -= dx * 0.006;
+      if (!conf.fixedCam) cam.yaw -= dx * 0.006;
     }
   });
   const endPointer = (e) => {
@@ -1028,6 +1523,7 @@ function bindJoystick() {
   const setKnob = (dx, dy) => { ui.joyKnob.style.transform = 'translate(' + dx.toFixed(1) + 'px,' + dy.toFixed(1) + 'px)'; };
   const start = (e) => {
     if (mode !== 'play') return;
+    wakeAudio();
     jid = e.pointerId; ui.joy.setPointerCapture(jid);
     const r = ui.joy.getBoundingClientRect(); cx = r.left + r.width / 2; cy = r.top + r.height / 2; R = r.width * 0.36;
     move(e);
@@ -1052,6 +1548,7 @@ function bindJoystick() {
 function bindKeys() {
   window.addEventListener('keydown', (e) => {
     if (e.target && /INPUT|SELECT|TEXTAREA/.test(e.target.tagName)) return;
+    wakeAudio();
     keysDown.add(e.code);
     if (e.code === 'Space' || e.code === 'KeyF') { e.preventDefault(); doAttack(); }
     if (mode === 'editor' && selectedId) {
@@ -1079,7 +1576,19 @@ function bindUI() {
     try { localStorage.setItem(QUALITY_KEY, qualityMode); } catch (e) {}
     applyQuality(false);
   });
-  ui.btnAttack.addEventListener('pointerdown', (e) => { e.preventDefault(); doAttack(); });
+  ui.btnAttack.addEventListener('pointerdown', (e) => { e.preventDefault(); wakeAudio(); doAttack(); });
+  ui.btnSound.addEventListener('click', toggleSound);
+  ui.btnNext.addEventListener('click', () => { goToMap(mapIndex + 1); });
+  // partage et import de carte
+  ui.btnShare.addEventListener('click', () => openShare('export'));
+  ui.btnImport.addEventListener('click', () => openShare('import'));
+  ui.shareClose.addEventListener('click', closeShare);
+  ui.shareCopy.addEventListener('click', copyShare);
+  ui.shareLoad.addEventListener('click', importShare);
+  ui.share.addEventListener('click', (e) => { if (e.target === ui.share) closeShare(); });
+  // confort : caméra fixe et grands boutons
+  ui.optFixedCam.addEventListener('change', () => { conf.fixedCam = !!ui.optFixedCam.checked; saveConf(); if (conf.fixedCam) cam.yaw = 0; });
+  ui.optBigUi.addEventListener('change', () => { conf.bigUi = !!ui.optBigUi.checked; saveConf(); applyConf(); });
   // repli / depli du panneau de droite
   ui.sideToggle.addEventListener('click', () => {
     const collapsed = ui.edSide.classList.toggle('collapsed');
@@ -1123,6 +1632,11 @@ async function boot() {
     keysTxt: document.getElementById('keys-txt'), goldTxt: document.getElementById('gold-txt'),
     hint: document.getElementById('hint'), joy: document.getElementById('joy'), joyKnob: document.getElementById('joy-knob'),
     btnAttack: document.getElementById('btn-attack'),
+    btnSound: document.getElementById('btn-sound'), btnNext: document.getElementById('btn-next'),
+    btnShare: document.getElementById('btn-share'), btnImport: document.getElementById('btn-import'),
+    share: document.getElementById('share'), shareTitle: document.getElementById('share-title'), shareHint: document.getElementById('share-hint'),
+    shareCode: document.getElementById('share-code'), shareCopy: document.getElementById('share-copy'), shareLoad: document.getElementById('share-load'), shareClose: document.getElementById('share-close'),
+    optFixedCam: document.getElementById('opt-fixed-cam'), optBigUi: document.getElementById('opt-big-ui'),
     edSide: document.getElementById('ed-side'), sideToggle: document.getElementById('ed-side-toggle'),
     selPanel: document.getElementById('sel-panel'), propEmpty: document.getElementById('prop-empty'),
     selName: document.getElementById('sel-name'), posTxt: document.getElementById('pos-txt'),
@@ -1208,6 +1722,7 @@ async function boot() {
   bindJoystick();
   bindKeys();
   applyQuality(true);
+  loadAdv(); loadConf(); applyConf();
 
   loadMaps();
   buildBoard(currentMapInfo());
@@ -1225,7 +1740,10 @@ async function boot() {
     charState: cs, camState: cam, scene, renderer, camera, MONSTERS, ITEM_TYPES, HERO, MAP_DEFS,
     get mapIndex() { return mapIndex; }, get maps() { return MAP_DEFS.map(m => m.name); }, get grid() { return grid; },
     c2w, isFloorAt, canStand, solidPoint, setMode, addItem, removeItem, selectItem, saveNow, resetMap, startRun,
-    doAttack, hitHero, damageMonster, switchMap, addNewItem, deleteSelected, rotateSelected, applyTint, applyTransform
+    doAttack, hitHero, damageMonster, switchMap, goToMap, addNewItem, deleteSelected, rotateSelected, applyTint, applyTransform,
+    get adv() { return adv; }, get conf() { return conf; }, get time() { return game.time; },
+    encodeMap, decodeShare, importShare, openShare, computeFlow, spawnBolt, spawnRing,
+    get bolts() { return bolts; }, get rings() { return rings; }, get flow() { return flow; }
   };
 }
 

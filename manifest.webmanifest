@@ -1,7 +1,7 @@
 {
   "name": "Donjon Dynamique · outils maison de Julu",
   "short_name": "Donjon 3D",
-  "description": "Un donjon 3D à explorer et à éditer au doigt : château, forêt, dragons, lagune, monstres, clés, coffres, pièges et boss.",
+  "description": "Un plateau de donjon 3D vu de haut à explorer et à éditer au doigt : dalles de pierre, torches, chevalier, monstres, pièges et trois boss.",
   "lang": "fr",
   "dir": "ltr",
   "start_url": "./",

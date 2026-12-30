@@ -169,6 +169,49 @@ export function createItem(type, M) {
       g.userData.anim = { armR, kind: 'roiSquelette' };
       break;
     }
+    case 'necromancien': {
+      // sorcier encapuchonné : robe sombre, crâne, bâton à orbe violette
+      const rig = new THREE.Group(); g.add(rig);
+      add(rig, geo('necroRobe', () => new THREE.CylinderGeometry(0.42, 1.02, 2.3, 14)), M.clothDark, 0, 1.15, 0);
+      add(rig, geo('necroTrim', () => new THREE.CylinderGeometry(0.9, 1.04, 0.16, 14)), M.gold, 0, 0.2, 0);
+      add(rig, geo('necroSash', () => new THREE.CylinderGeometry(0.5, 0.56, 0.18, 14)), M.gold, 0, 1.55, 0);
+      add(rig, geo('necroShoulders', () => new THREE.SphereGeometry(0.62, 14, 10)), M.clothDark, 0, 2.28, 0, 0, 0, 0, 1.35, 0.52, 0.9);
+      add(rig, geo('necroSkull', () => { const s = new THREE.SphereGeometry(0.36, 14, 12); s.scale(1, 1.05, 1.05); return s; }), M.bone, 0, 2.86, 0.06);
+      add(rig, geo('necroJaw', () => new THREE.BoxGeometry(0.42, 0.16, 0.36)), M.bone, 0, 2.62, 0.14);
+      add(rig, geo('necroHood', () => new THREE.SphereGeometry(0.52, 14, 12)), M.clothDark, 0, 3.02, -0.1, 0.12, 0, 0, 1, 1.05, 1);
+      add(rig, geo('necroHoodTip', () => new THREE.ConeGeometry(0.42, 0.9, 12)), M.clothDark, 0, 3.55, -0.26, -0.45, 0, 0);
+      const eyeN = geo('necroEye', () => new THREE.SphereGeometry(0.08, 8, 6));
+      add(rig, eyeN, M.portal, -0.14, 2.92, 0.38);
+      add(rig, eyeN, M.portal, 0.14, 2.92, 0.38);
+      // manche gauche
+      add(rig, geo('necroSleeve', () => { const c = new THREE.CapsuleGeometry(0.2, 0.9, 4, 8); c.translate(0, -0.55, 0); return c; }), M.clothDark, -0.72, 2.2, 0.12, 0, 0, 0.55);
+      add(rig, geo('necroHand', () => new THREE.SphereGeometry(0.15, 8, 6)), M.bone, -1.12, 1.5, 0.3);
+      // bras droit + bâton
+      const armR = new THREE.Group(); armR.position.set(0.74, 2.2, 0.12); rig.add(armR);
+      add(armR, geo('necroSleeve2', () => { const c = new THREE.CapsuleGeometry(0.2, 0.8, 4, 8); c.translate(0, -0.5, 0); return c; }), M.clothDark, 0.2, 0, 0, 0, 0, -0.5);
+      add(armR, geo('necroHand2', () => new THREE.SphereGeometry(0.15, 8, 6)), M.bone, 0.48, -0.78, 0.14);
+      add(armR, geo('necroStaff', () => new THREE.CylinderGeometry(0.055, 0.075, 3.3, 8)), M.darkMetal, 0.1, -0.65, 0.22, 0.06, 0, -0.05);
+      add(armR, geo('necroStaffRing', () => new THREE.TorusGeometry(0.24, 0.055, 8, 16)), M.gold, 0.02, 1.05, 0.22);
+      const orb = add(armR, geo('necroOrb', () => new THREE.IcosahedronGeometry(0.17, 1)), M.portal, 0.02, 1.05, 0.22);
+      orb.castShadow = false;
+      add(armR, geo('necroOrb2', () => new THREE.IcosahedronGeometry(0.09, 0)), M.gem, 0.02, 1.05, 0.36);
+      g.userData.anim = { rig, armR, orb, kind: 'necromancien' };
+      break;
+    }
+    case 'flecheur': {
+      // piège à déclencheur : bloc de pierre et de fer avec un canon à flèches
+      add(g, geo('flBase', () => new THREE.BoxGeometry(0.95, 0.42, 0.95)), M.stoneDark, 0, 0.21, 0);
+      add(g, geo('flTop', () => new THREE.BoxGeometry(1.02, 0.12, 1.02)), M.darkMetal, 0, 0.47, 0);
+      add(g, geo('flBarrel', () => { const c = new THREE.CylinderGeometry(0.17, 0.2, 0.62, 10); c.rotateX(Math.PI / 2); return c; }), M.darkMetal, 0, 0.7, 0.32);
+      add(g, geo('flMuzzle', () => new THREE.TorusGeometry(0.17, 0.045, 6, 14)), M.trapMetal, 0, 0.7, 0.63);
+      add(g, geo('flHole', () => new THREE.CircleGeometry(0.12, 12)), M.batBody, 0, 0.7, 0.635);
+      add(g, geo('flBolt', () => { const c = new THREE.ConeGeometry(0.06, 0.34, 6); c.rotateX(Math.PI / 2); return c; }), M.trapMetal, 0, 0.7, 0.74);
+      add(g, geo('flRivet', () => new THREE.SphereGeometry(0.05, 6, 5)), M.rust, -0.36, 0.53, 0.36);
+      add(g, geo('flRivet', () => new THREE.SphereGeometry(0.05, 6, 5)), M.rust, 0.36, 0.53, 0.36);
+      add(g, geo('flRune', () => new THREE.BoxGeometry(0.22, 0.08, 0.06)), M.eyeRed, 0, 0.34, 0.49);
+      g.userData.anim = { kind: 'flecheur' };
+      break;
+    }
     case 'coffre':
     case 'coffreVerrouille': {
       const locked = type === 'coffreVerrouille';
