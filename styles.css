@@ -156,3 +156,11 @@ body.ui-large .ed-bar-btns button{min-height:50px;font-size:.95rem}
 body.ui-large .end-btns button{min-height:56px;font-size:1.05rem}
 @media (max-height:700px){body.ui-large #joy{width:128px;height:128px}body.ui-large #btn-attack{width:96px;height:96px}}
 @media (max-width:430px){#hud{gap:5px;padding-left:6px;padding-right:6px}.hud-btn{padding:10px 10px}.hud-quality select{padding:0 18px 0 8px}}
+
+/* ---------- Éditeur : tester la carte, annuler ---------- */
+#btn-test{flex-basis:100%;background:linear-gradient(160deg,#b6ff6b,#6fc93a);color:#10240a;border-color:#ddffb0;font-weight:800}
+#ed-tools button:disabled{opacity:.32;cursor:default;transform:none;background:var(--ed-bg2)}
+#ed-side{max-height:calc(100vh - 305px)}
+#btn-mode.testing{background:linear-gradient(160deg,#7fd4ff,#3a9fe0);color:#062033;border-color:#bfe8ff}
+body.ui-large #btn-test{min-height:54px;font-size:1.05rem}
+@media (max-height:700px){#ed-side{max-height:calc(100vh - 285px)}}

@@ -1,5 +1,5 @@
 // Service worker de Donjon Dynamique : garde l'appli hors ligne (jeu, éditeur, sons et Three.js local).
-const CACHE_NAME = "julu-donjon-dynamique-v6";
+const CACHE_NAME = "julu-donjon-dynamique-v7";
 
 const ASSETS = [
   "./",

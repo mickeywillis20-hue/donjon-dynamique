@@ -188,6 +188,11 @@ const keysDown = new Set();
 let hintTimer = 0, hintBase = '';
 let ui = {};
 let raycaster, groundPlane;
+let testing = false;     // partie d'essai lancée depuis l'éditeur
+let testCam = null;      // caméra de l'éditeur à retrouver après le test
+const undoStack = [];    // états précédents de la carte (annuler la dernière action)
+const UNDO_MAX = 40;
+let panelUndoOpen = false;
 
 // ------------------------------------------------------------------ Outils grille / monde
 function c2w(c, r) { const d = currentMapInfo(); return { x: (c - (d.W - 1) / 2) * CELL, z: (r - (d.H - 1) / 2) * CELL }; }
@@ -482,9 +487,10 @@ function clamp(v, a, b) { return Math.max(a, Math.min(b, v)); }
 function currentMap() { return currentMapInfo(); }
 function objectiveText() {
   const info = currentMapInfo();
-  if (game.win) return '🏆 Victoire ! Tu as traversé la sortie : ' + info.name + '.';
-  if (game.gateOpen) return '🌀 La herse est ouverte : entre dans la salle du fond et prends la sortie !';
-  return '⚔️ Bats les monstres, trouve la clé 🔑, ouvre les coffres et vaincs ' + info.bossLabel + ' pour ouvrir la herse.';
+  const pre = testing ? '🧪 Test — ' : '';
+  if (game.win) return pre + '🏆 Victoire ! Tu as traversé la sortie : ' + info.name + '.';
+  if (game.gateOpen) return pre + '🌀 La herse est ouverte : entre dans la salle du fond et prends la sortie !';
+  return pre + '⚔️ Bats les monstres, trouve la clé 🔑, ouvre les coffres et vaincs ' + info.bossLabel + ' pour ouvrir la herse.';
 }
 function setHint(txt) { ui.hint.textContent = txt; }
 function hintOnce(msg) {
@@ -541,6 +547,10 @@ function winGame() {
   sfx('win');
   const info = currentMapInfo();
   const t = game.time, g = game.gold, sc = scoreOf(t, g);
+  if (testing) {
+    showEnd('🏆', 'Victoire ! (test)', '🧪 Test de ta carte réussi : ' + info.name + '.\n⏱️ Temps : ' + fmtTime(t) + '  ·  💰 Or : ' + g + '  ·  ⭐ Score : ' + sc + ' (non enregistré)\nTouche ✏️ Éditeur pour revenir à ta carte.', false);
+    return;
+  }
   const prev = adv.best[info.id];
   const record = !prev || sc > prev.score;
   if (record) { adv.best[info.id] = { time: +t.toFixed(1), gold: g, score: sc }; saveAdv(); }
@@ -553,6 +563,10 @@ function loseGame() {
   if (game.over) return;
   game.win = false;
   sfx('lose');
+  if (testing) {
+    showEnd('💀', 'Défaite… (test)', '🧪 Test de ta carte : ' + currentMapInfo().name + '. Touche 🔄 Rejouer pour réessayer, ou ✏️ Éditeur pour modifier ta carte.', false);
+    return;
+  }
   showEnd('💀', 'Défaite…', 'Tu es tombé dans ' + currentMapInfo().name + '. Réessaie : les monstres et les pièges ne t\'attendent pas !', false);
 }
 function toast(msg) {
@@ -562,13 +576,11 @@ function toast(msg) {
   toast.t = setTimeout(() => ui.toast.classList.remove('show'), 2600);
 }
 
-function startRun() {
-  const def = currentMapInfo();
-  const st = c2w(def.start[0], def.start[1]);
-  cs.x = st.x; cs.z = st.z; cs.yaw = Math.PI; cs.speed = 0; cs.swingT = 0; cs.phase = 0;
-  game.hp = HERO.hp; game.keys = 0; game.gold = 0; game.atkCd = 0; game.invuln = 0.6; game.over = false; game.win = false;
-  game.gateOpen = false; game.gateT = 0; game.bossAlive = false; game.time = 0; game.gateSfx = false;
+// remet le plateau dans son état de départ : monstres vivants à leur place, coffres fermés, objets visibles
+function resetWorldObjects() {
   clearFx();
+  game.gateOpen = false; game.gateT = 0; game.bossAlive = false;
+  updateGateVisual();
   // enlève les squelettes invoqués par le nécromancien
   for (const e of [...items]) {
     if (!e.temp) continue;
@@ -588,6 +600,15 @@ function startRun() {
   }
   if (!game.bossAlive) game.gateOpen = true;
   updateGateVisual();
+}
+
+function startRun() {
+  const def = currentMapInfo();
+  const st = c2w(def.start[0], def.start[1]);
+  cs.x = st.x; cs.z = st.z; cs.yaw = Math.PI; cs.speed = 0; cs.swingT = 0; cs.phase = 0;
+  game.hp = HERO.hp; game.keys = 0; game.gold = 0; game.atkCd = 0; game.invuln = 0.6; game.over = false; game.win = false;
+  game.gateOpen = false; game.gateT = 0; game.bossAlive = false; game.time = 0; game.gateSfx = false;
+  resetWorldObjects();
   ui.end.classList.add('hidden');
   ui.dmg.classList.remove('show');
   if (mode === 'editor') setMode('play');
@@ -1129,6 +1150,32 @@ function frame() {
   renderer.render(scene, camera);
 }
 
+// ------------------------------------------------------------------ Annuler (historique de la carte)
+function updateUndoBtn() {
+  if (!ui.btnUndo) return;
+  ui.btnUndo.disabled = undoStack.length === 0;
+}
+function pushUndo() {
+  undoStack.push({ map: mapIndex, items: JSON.stringify(mapData().items) });
+  if (undoStack.length > UNDO_MAX) undoStack.shift();
+  panelUndoOpen = false;
+  updateUndoBtn();
+}
+function clearUndo() { undoStack.length = 0; panelUndoOpen = false; updateUndoBtn(); }
+function undoLast() {
+  if (mode !== 'editor') return;
+  const entry = undoStack.pop();
+  if (!entry) { toast('Rien à annuler.'); return; }
+  panelUndoOpen = false;
+  selectedId = null;
+  if (entry.map !== mapIndex) { mapIndex = entry.map; buildBoard(currentMapInfo()); updateMapButton(); }
+  mapStore[mapIndex] = { v: 1, items: JSON.parse(entry.items) };
+  applyMapItems();
+  saveNow(true);
+  updateUndoBtn();
+  toast('↶ Dernière action annulée.');
+}
+
 // ------------------------------------------------------------------ Éditeur
 function itemFromObject(obj) {
   let o = obj;
@@ -1219,6 +1266,7 @@ function addNewItem(type) {
     }
   } else { x += off; z += off; }
   const light = info.light ? Object.assign({}, info.light) : null;
+  pushUndo();
   const e = addItem(type, x, z, 0, 1, null, true, light, null);
   if (!e) return;
   if (MONSTERS[type] && MONSTERS[type].boss) { game.bossAlive = true; game.gateOpen = false; game.gateT = 0; updateGateVisual(); if (mode === 'play') {} }
@@ -1228,11 +1276,13 @@ function addNewItem(type) {
 }
 function deleteSelected() {
   const e = selectedId ? items.find(x => x.id === selectedId) : null; if (!e) return;
+  pushUndo();
   removeItem(e); saveNow(true);
   toast('🗑️ ' + ITEM_TYPES[e.type].label + ' supprimé.');
 }
 function resetMap() {
   if (!confirm('Remettre la carte de départ de ce donjon ? Ta carte actuelle sera effacée.')) return;
+  pushUndo();
   mapStore[mapIndex] = { v: 1, items: buildMap(mapIndex) };
   applyMapItems();
   saveNow(true);
@@ -1300,6 +1350,7 @@ async function copyShare() {
 function importShare() {
   const list = decodeShare(ui.shareCode.value);
   if (!list) { toast('⚠️ Code invalide. Vérifie qu\'il commence par DD1. et qu\'il est complet.'); return; }
+  pushUndo();
   syncCurrentMap();
   mapStore[mapIndex] = { v: 1, items: list };
   applyMapItems();
@@ -1318,24 +1369,57 @@ function updateMapButton() {
 function switchMap() { goToMap((mapIndex + 1) % MAP_DEFS.length); }
 function goToMap(idx) {
   syncCurrentMap();
+  testing = false; testCam = null;
   mapIndex = ((idx % MAP_DEFS.length) + MAP_DEFS.length) % MAP_DEFS.length;
   buildBoard(currentMapInfo());
   applyMapItems();
+  clearUndo();
   saveNow(true);
   updateMapButton();
+  updateModeButton();
   cam.yaw = 0; cam.zoom = 1;
   startRun();
   const now = currentMapInfo();
   toast(now.emoji + ' ' + now.name + ' : bats ' + now.bossLabel + ' et sors par le portail !');
 }
-function setMode(m) {
-  mode = m === 'editor' ? 'editor' : 'play';
-  document.body.classList.toggle('mode-editor', mode === 'editor');
-  ui.btnMode.textContent = mode === 'editor' ? '🎮 Jouer' : '✏️ Éditeur';
+function updateModeButton() {
+  if (!ui.btnMode) return;
   ui.btnMode.classList.toggle('editing', mode === 'editor');
+  ui.btnMode.classList.toggle('testing', mode === 'play' && testing);
+  if (mode === 'editor') { ui.btnMode.textContent = '🎮 Jouer'; ui.btnMode.setAttribute('aria-label', 'Passer en mode jeu'); }
+  else if (testing) { ui.btnMode.textContent = '✏️ Fin test'; ui.btnMode.setAttribute('aria-label', 'Revenir à l’éditeur'); }
+  else { ui.btnMode.textContent = '✏️ Éditeur'; ui.btnMode.setAttribute('aria-label', 'Passer en mode éditeur'); }
+}
+// ▶ Tester la carte : lance une partie d'essai sur la carte en cours d'édition, sans quitter le plateau
+function startTest() {
+  if (mode !== 'editor') return;
+  syncCurrentMap();
+  saveNow(true);
+  testCam = { yaw: cam.yaw, zoom: cam.zoom, tx: cam.target.x, tz: cam.target.z, fx: cam.focus.x, fz: cam.focus.z };
+  testing = true;
+  setMode('play');
+  toast('🧪 Test de ta carte : bats le boss et sors par le portail. Le bouton ✏️ Fin test te ramène à l’éditeur.');
+}
+function setMode(m) {
+  const next = m === 'editor' ? 'editor' : 'play';
+  if (next === mode) { updateModeButton(); return; }
+  mode = next;
+  document.body.classList.toggle('mode-editor', mode === 'editor');
+  updateModeButton();
   if (mode === 'editor') {
-    cam.target.set(cs.x, 0, cs.z);
+    const back = testing;
+    testing = false;
+    if (back) {
+      // fin du test : les monstres et objets retrouvent leur place, l'éditeur retrouve sa vue
+      resetWorldObjects();
+      game.over = false; game.win = false;
+      updateModeButton();
+      if (testCam) { cam.yaw = testCam.yaw; cam.zoom = testCam.zoom; cam.target.set(testCam.tx, 0, testCam.tz); cam.focus.set(testCam.fx, 0, testCam.fz); testCam = null; }
+    } else {
+      cam.target.set(cs.x, 0, cs.z);
+    }
     selectItem(null);
+    updateUndoBtn();
     ui.edStatus.textContent = 'Les modifications sont sauvegardées sur ce téléphone';
     setAmbient(false);
   } else {
@@ -1381,6 +1465,7 @@ function buildSwatches() {
     b.addEventListener('click', () => {
       const e = selectedId ? items.find(x => x.id === selectedId) : null;
       if (!e || !e.light) return;
+      pushUndo();
       e.light.color = c;
       if (e.glow) e.glow.material.color.set(c);
       for (const sw of ui.swatches.children) sw.classList.toggle('sel', sw.dataset.c === c);
@@ -1479,6 +1564,7 @@ function bindPointer() {
     }
     if (drag.kind === 'item') {
       const g = pickGround(e.clientX, e.clientY); if (!g) return;
+      if (!drag.undoPushed) { pushUndo(); drag.undoPushed = true; }
       const p = clampToBoard(g.x + drag.ox, g.z + drag.oz);
       drag.entry.x = p.x; drag.entry.z = p.z;
       applyTransform(drag.entry); updateSelectionRing();
@@ -1551,6 +1637,7 @@ function bindKeys() {
     wakeAudio();
     keysDown.add(e.code);
     if (e.code === 'Space' || e.code === 'KeyF') { e.preventDefault(); doAttack(); }
+    if (mode === 'editor' && (e.ctrlKey || e.metaKey) && e.code === 'KeyZ') { e.preventDefault(); undoLast(); return; }
     if (mode === 'editor' && selectedId) {
       if (e.code === 'Delete' || e.code === 'Backspace') { e.preventDefault(); deleteSelected(); }
       if (e.code === 'KeyR') rotateSelected(15);
@@ -1562,6 +1649,7 @@ function bindKeys() {
 }
 function rotateSelected(deg) {
   const e = selectedId ? items.find(x => x.id === selectedId) : null; if (!e) return;
+  pushUndo();
   e.rotY += THREE.MathUtils.degToRad(deg);
   applyTransform(e); syncPanelFromEntry(e); autosave(); updateSelectionRing();
 }
@@ -1604,16 +1692,22 @@ function bindUI() {
   ui.btnRotR.addEventListener('click', () => rotateSelected(15));
   ui.btnDel.addEventListener('click', deleteSelected);
   ui.btnDesel.addEventListener('click', () => selectItem(null));
-  // panneau objet
-  ui.sRot.addEventListener('input', applyPanelToEntry);
-  ui.sScale.addEventListener('input', applyPanelToEntry);
+  // ▶ Tester la carte et ↶ annuler
+  ui.btnTest.addEventListener('click', startTest);
+  ui.btnUndo.addEventListener('click', undoLast);
+  // panneau objet (un seul pas d'annulation par glissement de curseur)
+  const panelInput = () => { if (!panelUndoOpen) { pushUndo(); panelUndoOpen = true; } applyPanelToEntry(); };
+  ui.sRot.addEventListener('input', panelInput);
+  ui.sScale.addEventListener('input', panelInput);
+  ui.sRadius.addEventListener('input', panelInput);
+  ui.sInt.addEventListener('input', panelInput);
+  for (const el of [ui.sRot, ui.sScale, ui.sRadius, ui.sInt, ui.tintPick]) el.addEventListener('change', () => { panelUndoOpen = false; });
   ui.tintPick.addEventListener('input', () => {
     const e = selectedId ? items.find(x => x.id === selectedId) : null; if (!e) return;
+    if (!panelUndoOpen) { pushUndo(); panelUndoOpen = true; }
     e.tint = ui.tintPick.value === '#ffffff' ? null : ui.tintPick.value;
     applyTint(e); autosave();
   });
-  ui.sRadius.addEventListener('input', applyPanelToEntry);
-  ui.sInt.addEventListener('input', applyPanelToEntry);
   ui.btnSave.addEventListener('click', () => saveNow(false));
   ui.btnReset.addEventListener('click', resetMap);
   ui.btnReplay.addEventListener('click', () => { startRun(); });
@@ -1640,6 +1734,7 @@ async function boot() {
     edSide: document.getElementById('ed-side'), sideToggle: document.getElementById('ed-side-toggle'),
     selPanel: document.getElementById('sel-panel'), propEmpty: document.getElementById('prop-empty'),
     selName: document.getElementById('sel-name'), posTxt: document.getElementById('pos-txt'),
+    btnUndo: document.getElementById('btn-undo'), btnTest: document.getElementById('btn-test'),
     btnCenter: document.getElementById('btn-center'), btnRotL: document.getElementById('btn-rotl'), btnRotR: document.getElementById('btn-rotr'),
     btnDel: document.getElementById('btn-del'), btnDesel: document.getElementById('btn-desel'),
     sRot: document.getElementById('s-rot'), vRot: document.getElementById('v-rot'),
@@ -1743,6 +1838,8 @@ async function boot() {
     doAttack, hitHero, damageMonster, switchMap, goToMap, addNewItem, deleteSelected, rotateSelected, applyTint, applyTransform,
     get adv() { return adv; }, get conf() { return conf; }, get time() { return game.time; },
     encodeMap, decodeShare, importShare, openShare, computeFlow, spawnBolt, spawnRing,
+    startTest, undoLast, pushUndo, resetWorldObjects,
+    get testing() { return testing; }, get undoStack() { return undoStack; },
     get bolts() { return bolts; }, get rings() { return rings; }, get flow() { return flow; }
   };
 }

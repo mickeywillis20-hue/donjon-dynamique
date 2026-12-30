@@ -48,9 +48,10 @@ Bouton **✏️ Éditeur** en haut. Style du vrai éditeur : barre d'outils à g
 
 - Touche un objet pour le sélectionner (anneau vert), **glisse-le** au doigt pour le déplacer sur les dalles.
 - Panneau **Objet sélectionné** : Rotation, Taille, **Teinte** (couleur), position, et pour une torche : couleur de lumière (9 pastilles), Rayon, Intensité.
-- Barre de gauche : 🎯 recentrer, ↺ ↻ tourner, 🗑️ supprimer, ✕ désélectionner.
+- Barre de gauche : ↶ **annuler la dernière action** (aussi Ctrl+Z), 🎯 recentrer, ↺ ↻ tourner, 🗑️ supprimer, ✕ désélectionner. L'historique garde les 40 dernières actions de la session : ajout, suppression, déplacement, rotation, taille, teinte, lumière, import, remise à zéro. Il se vide quand on change de donjon.
 - **Bibliothèque** : touche une pièce pour l'ajouter au centre de la vue, puis place-la.
 - Glisse le fond pour déplacer la vue ; deux doigts pour tourner et zoomer.
+- **▶ Tester** lance une partie d'essai sur la carte en cours d'édition, sans quitter le plateau. Pendant le test, le bouton en haut affiche **✏️ Fin test** : il ramène à l'éditeur, avec les monstres et objets remis en place et la vue de l'éditeur retrouvée. Les scores et records ne sont pas modifiés par un test.
 - **💾 Sauvegarder** et **↺ Carte de départ** (remet le plateau par défaut du donjon affiché).
 - **📤 Partager** : crée un code (`DD1.` + texte) pour la carte du donjon affiché. **📋 Copier** le met dans le presse-papiers.
 - **📥 Importer** : colle un code reçu et touche **Importer ce code** ; la carte du donjon affiché est remplacée. Un code invalide est refusé sans rien changer.
@@ -72,7 +73,7 @@ Auto / Bas / Moyen / Haut. En **Bas** : pas d'ombres portées ni de lumières de
 ## Fichiers
 
 - `index.html`, `styles.css` : interface (jeu + éditeur + partage)
-- `sw.js`, `manifest.webmanifest`, `icons/`, `icon.svg` : application hors ligne (cache `julu-donjon-dynamique-v6`)
+- `sw.js`, `manifest.webmanifest`, `icons/`, `icon.svg` : application hors ligne (cache `julu-donjon-dynamique-v7`)
 - `js/main.js` : plateau, caméra, jeu (règles, combat, cheminement, objets), éditeur, sauvegarde, partage
 - `js/builders.js` : catalogue des pièces, matériaux
 - `js/items.js` : modèles 3D (monstres, objets, décors, chevalier)

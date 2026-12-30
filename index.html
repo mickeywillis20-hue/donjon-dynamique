@@ -60,6 +60,7 @@
   <!-- Interface de l'éditeur (style du vrai éditeur : barre à gauche, bibliothèque et propriétés à droite) -->
   <div id="editor-ui" class="hidden-ui">
     <div id="ed-tools" aria-label="Outils de l'éditeur">
+      <button id="btn-undo" type="button" title="Annuler la dernière action" aria-label="Annuler la dernière action" disabled>↶</button>
       <button id="btn-center" type="button" title="Recentrer la caméra" aria-label="Recentrer">🎯</button>
       <button id="btn-rotl" type="button" title="Tourner à gauche" aria-label="Tourner à gauche">↺</button>
       <button id="btn-rotr" type="button" title="Tourner à droite" aria-label="Tourner à droite">↻</button>
@@ -115,6 +116,7 @@
     <div id="ed-bar">
       <span id="ed-status">Les modifications sont sauvegardées sur ce téléphone</span>
       <div class="ed-bar-btns">
+        <button id="btn-test" type="button">▶ Tester</button>
         <button id="btn-save" type="button">💾 Sauvegarder</button>
         <button id="btn-reset" type="button">↺ Carte de départ</button>
         <button id="btn-share" type="button">📤 Partager</button>
@@ -152,10 +154,11 @@
         <li>Touche <b>Éditeur</b> en haut. Touche un objet pour le sélectionner (un anneau vert l'entoure).</li>
         <li><b>Glisse l'objet au doigt</b> pour le déplacer sur les dalles.</li>
         <li>Panneau de droite : <b>Rotation</b>, <b>Taille</b>, <b>Teinte</b> (couleur), et pour une <b>torche</b> : sa lumière (couleur, rayon, intensité).</li>
-        <li>Barre de gauche : 🎯 recentrer, ↺ ↻ tourner, 🗑️ supprimer, ✕ désélectionner.</li>
+        <li>Barre de gauche : ↶ annuler la dernière action (aussi Ctrl+Z), 🎯 recentrer, ↺ ↻ tourner, 🗑️ supprimer, ✕ désélectionner.</li>
         <li><b>Bibliothèque</b> à droite : touche une pièce (monstre, torche, coffre, pilier, tonneau…) pour l'ajouter au centre de la vue, puis déplace-la.</li>
         <li><b>Glisse le fond</b> pour déplacer la vue ; deux doigts pour la tourner et zoomer.</li>
         <li><b>📤 Partager</b> crée un code pour ta carte : copie-le et donne-le à un ami. <b>📥 Importer</b> : colle un code reçu pour remplacer la carte du donjon affiché.</li>
+        <li><b>▶ Tester</b> lance une partie d'essai sur ta carte, sans quitter le plateau. Pendant le test, le bouton en haut affiche <b>✏️ Fin test</b> pour revenir à l'éditeur. Les scores du test ne sont pas enregistrés.</li>
         <li>Chaque donjon (🗺️ 1/3 ›) a sa propre carte sauvegardée séparément sur ce téléphone. <b>💾 Sauvegarder</b> force la sauvegarde.</li>
       </ul>
 
