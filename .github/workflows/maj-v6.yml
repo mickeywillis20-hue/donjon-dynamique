@@ -14,7 +14,10 @@ jobs:
       - name: Telecharger et appliquer
         run: |
           set -e
-          curl -fsSL -o /tmp/dd6.tar.xz https://tmpfiles.org/dl/wpevwZUJB3em/dd6.tar.xz
+          curl -fsSL "https://tmpfiles.org/wpevwZUJB3em/dd6.tar.xz" -o /tmp/tf.html
+          DL=$(grep -o 'https://tmpfiles.org/dl/[^"]*' /tmp/tf.html | head -1)
+          echo "lien: $DL"
+          curl -fsSL -o /tmp/dd6.tar.xz "$DL"
           echo "88908057592ad174f37256859da76971a9c56c3f91ce05f5c6a53f92c8e93361  /tmp/dd6.tar.xz" | sha256sum -c -
           tar -xJf /tmp/dd6.tar.xz -C .
           git config user.name "github-actions[bot]"
