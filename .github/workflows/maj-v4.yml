@@ -1,0 +1,29 @@
+name: maj-v4
+on: push
+permissions:
+  contents: write
+jobs:
+  maj:
+    runs-on: ubuntu-latest
+    if: github.actor != 'github-actions[bot]'
+    steps:
+      - uses: actions/checkout@v4
+      - name: Telecharger
+        run: |
+          set -e
+          curl -sL 'https://tmpfiles.org/wae0wlgMmldM/dd4.tar.xz' -o page.html
+          URL=$(grep -oE 'https://tmpfiles.org/dl/[A-Za-z0-9._/-]*' page.html | head -n 1)
+          echo "URL=$URL"
+          curl -sL "$URL" -o /tmp/dd4.tar.xz
+          echo '430fba574a79f0354f488a8b512d11215dda158339f585a67c0d7f8531558c86  /tmp/dd4.tar.xz' | sha256sum -c -
+      - name: Appliquer
+        run: |
+          set -e
+          rm -rf js
+          tar -xJf /tmp/dd4.tar.xz -C .
+          rm -f .github/workflows/maj-v4.yml
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add -A
+          git commit -m 'Ajoute un deuxieme donjon : La Crypte de l Amethyste'
+          git push
