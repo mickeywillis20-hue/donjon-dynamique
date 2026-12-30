@@ -3,8 +3,8 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
-  <meta name="theme-color" content="#1c130f">
-  <meta name="description" content="Donjon Dynamique : un donjon 3D à explorer et à éditer au doigt, sur une carte médiévale-fantasy avec château, forêt, dragons et lagune. Monstres, clés, coffres, pièges et boss.">
+  <meta name="theme-color" content="#070a0e">
+  <meta name="description" content="Donjon Dynamique : un plateau de donjon 3D vu de haut, avec dalles de pierre, murs épais, torches et brouillard sombre. Deux donjons à finir et un éditeur de plateau.">
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-title" content="Donjon 3D">
@@ -56,51 +56,59 @@
   <!-- Bouton frapper (mode jeu) -->
   <button id="btn-attack" type="button" aria-label="Frapper">⚔️</button>
 
-  <!-- Interface de l'éditeur -->
+  <!-- Interface de l'éditeur (style du vrai éditeur : barre à gauche, bibliothèque et propriétés à droite) -->
   <div id="editor-ui" class="hidden-ui">
-    <div id="sel-panel" class="hidden">
-      <div class="sel-head">
-        <span id="sel-name">Élément</span>
-        <div class="sel-actions">
-          <button id="btn-center" type="button" title="Recentrer la caméra">🎯</button>
-          <button id="btn-del" type="button" class="danger" title="Supprimer">🗑️</button>
-          <button id="btn-desel" type="button" title="Désélectionner">✕</button>
-        </div>
-      </div>
-      <label class="slider-row">
-        <span class="sl-label">Rotation</span>
-        <input id="s-rot" type="range" min="-180" max="180" step="5" value="0">
-        <span id="v-rot" class="sl-val">0°</span>
-      </label>
-      <label class="slider-row">
-        <span class="sl-label">Hauteur</span>
-        <input id="s-height" type="range" min="-20" max="120" step="2" value="0">
-        <span id="v-height" class="sl-val">0.0 m</span>
-      </label>
-      <label class="slider-row">
-        <span class="sl-label">Échelle</span>
-        <input id="s-scale" type="range" min="30" max="300" step="5" value="100">
-        <span id="v-scale" class="sl-val">×1.00</span>
-      </label>
-      <div id="light-box" class="light-box hidden">
-        <div class="light-title">💡 Lumière de la lanterne</div>
-        <div id="light-swatches" class="swatches"></div>
-        <label class="slider-row">
-          <span class="sl-label">Rayon</span>
-          <input id="s-radius" type="range" min="4" max="26" step="1" value="11">
-          <span id="v-radius" class="sl-val">11 m</span>
-        </label>
-        <label class="slider-row">
-          <span class="sl-label">Intensité</span>
-          <input id="s-int" type="range" min="0" max="150" step="5" value="80">
-          <span id="v-int" class="sl-val">0.80</span>
-        </label>
-      </div>
+    <div id="ed-tools" aria-label="Outils de l'éditeur">
+      <button id="btn-center" type="button" title="Recentrer la caméra" aria-label="Recentrer">🎯</button>
+      <button id="btn-rotl" type="button" title="Tourner à gauche" aria-label="Tourner à gauche">↺</button>
+      <button id="btn-rotr" type="button" title="Tourner à droite" aria-label="Tourner à droite">↻</button>
+      <button id="btn-del" type="button" class="danger" title="Supprimer" aria-label="Supprimer">🗑️</button>
+      <button id="btn-desel" type="button" title="Désélectionner" aria-label="Désélectionner">✕</button>
     </div>
 
-    <div id="palette-wrap">
-      <div class="pal-title">Ajouter un élément</div>
-      <div id="palette"></div>
+    <div id="ed-side">
+      <button id="ed-side-toggle" type="button">📚 Bibliothèque ▾</button>
+      <div id="ed-side-body">
+        <div id="sel-panel" class="hidden">
+          <div class="sel-title">Objet sélectionné</div>
+          <div class="sel-head">
+            <span id="sel-name">Élément</span>
+            <span id="pos-txt" class="pos-txt">x 0.0 · y 0.0</span>
+          </div>
+          <label class="row">
+            <span class="rlab">Rotation</span>
+            <input id="s-rot" type="range" min="-180" max="180" step="5" value="0">
+            <span id="v-rot" class="rval">0°</span>
+          </label>
+          <label class="row">
+            <span class="rlab">Taille</span>
+            <input id="s-scale" type="range" min="40" max="300" step="5" value="100">
+            <span id="v-scale" class="rval">×1.00</span>
+          </label>
+          <label class="row">
+            <span class="rlab">Teinte</span>
+            <input id="tint-pick" type="color" value="#ffffff" aria-label="Teinte de l'objet">
+            <span class="rval tint-note">#ffffff = normal</span>
+          </label>
+          <div id="light-box" class="light-box hidden">
+            <div class="light-title">🔥 Lumière de la torche</div>
+            <div id="light-swatches" class="swatches"></div>
+            <label class="row">
+              <span class="rlab">Rayon</span>
+              <input id="s-radius" type="range" min="3" max="12" step="1" value="6">
+              <span id="v-radius" class="rval">6.0 m</span>
+            </label>
+            <label class="row">
+              <span class="rlab">Intensité</span>
+              <input id="s-int" type="range" min="0" max="200" step="5" value="95">
+              <span id="v-int" class="rval">0.95</span>
+            </label>
+          </div>
+        </div>
+        <div id="prop-empty" class="prop-empty">Touche un objet du plateau pour le régler. Glisse-le au doigt pour le déplacer.</div>
+        <div class="lib-title">Pièces</div>
+        <div id="palette"></div>
+      </div>
     </div>
 
     <div id="ed-bar">
@@ -119,26 +127,26 @@
         <h1>Donjon Dynamique</h1>
         <button id="help-close" type="button" aria-label="Fermer">✕</button>
       </div>
-      <p class="help-intro">Deux donjons à finir : <b>Le Château</b> (au nord, gardé par l'ogre) et <b>La Crypte de l'Améthyste</b> (dans la forêt au sud-ouest, gardée par le roi squelette). Des gobelins, des squelettes et des chauves-souris rôdent. Ramasse la clé, ouvre les coffres, évite les pièges et bats le boss pour lever la herse et atteindre la sortie.</p>
+      <p class="help-intro">Un plateau de donjon 3D posé sur une table sombre, vu de haut : dalles de pierre, murs épais, torches qui éclairent et vacillent, monstres miniatures. Deux donjons à finir : <b>Le Château</b> (gardé par l'ogre 👹) et <b>La Crypte de l'Améthyste</b> (gardée par le roi squelette ☠️). Ramasse la clé, ouvre les coffres, évite les pièges et bats le boss pour ouvrir la herse et atteindre le portail de sortie.</p>
 
       <h2>🎮 Mode jeu</h2>
       <ul class="help-list">
-        <li><b>Joystick</b> en bas à gauche pour marcher (ou ZQSD / WASD au clavier).</li>
-        <li><b>⚔️</b> en bas à droite pour frapper (ou Espace / F). Les monstres qui te touchent enlèvent des points de vie.</li>
+        <li><b>Joystick</b> en bas à gauche pour déplacer le chevalier (ou ZQSD / WASD / flèches au clavier).</li>
+        <li><b>⚔️</b> en bas à droite pour frapper (ou Espace / F). Le chevalier vise tout seul le monstre le plus proche.</li>
         <li><b>Clé 🔑</b> : elle ouvre le coffre verrouillé 🔐. <b>Or 💰</b> : ramassé tout seul. <b>Piège 🪤</b> : il blesse.</li>
-        <li>Bats l'ogre 👹 : la herse ⛓️ se lève et la sortie 🌀 s'ouvre.</li>
-        <li><b>🗺️ 1/2 ›</b> en haut : passe d'un donjon à l'autre (<b>Le Château</b> avec l'ogre gardien, <b>La Crypte de l'Améthyste</b> avec le roi squelette). Chaque donjon a sa carte, son boss et sa sortie.</li>
-        <li><b>Glisse ton doigt</b> sur l'écran pour tourner la caméra ; deux doigts pour zoomer.</li>
+        <li>Bats le boss : la herse ⛓️ descend sous le sol et le portail 🌀 s'ouvre.</li>
+        <li><b>🗺️ 1/2 ›</b> en haut : passe d'un donjon à l'autre. Chaque donjon a son plateau, sa sauvegarde, son boss et sa sortie.</li>
+        <li><b>Glisse ton doigt</b> sur le plateau pour tourner la caméra ; deux doigts pour zoomer.</li>
       </ul>
 
       <h2>✏️ Mode Éditeur</h2>
       <ul class="help-list">
-        <li>Touche <b>Éditeur</b> en haut. Touche un élément pour le sélectionner (un anneau vert l'entoure).</li>
-        <li><b>Glisse l'élément au doigt</b> pour le déplacer sur le terrain.</li>
-        <li>Les curseurs <b>Rotation</b>, <b>Hauteur</b> et <b>Échelle</b> règlent l'élément choisi.</li>
-        <li>Une <b>lanterne</b> sélectionnée affiche aussi sa <b>lumière</b> : couleur, rayon et intensité. Elle vacille et éclaire vraiment autour d'elle.</li>
-        <li><b>Palette du bas</b> : touche un type pour l'ajouter devant la caméra, puis déplace-le.</li>
-        <li>🗑️ supprime l'élément. <b>Glisse le fond</b> pour tourner la caméra, deux doigts pour zoomer.</li>
+        <li>Touche <b>Éditeur</b> en haut. Touche un objet pour le sélectionner (un anneau vert l'entoure).</li>
+        <li><b>Glisse l'objet au doigt</b> pour le déplacer sur les dalles.</li>
+        <li>Panneau de droite : <b>Rotation</b>, <b>Taille</b>, <b>Teinte</b> (couleur), et pour une <b>torche</b> : sa lumière (couleur, rayon, intensité).</li>
+        <li>Barre de gauche : 🎯 recentrer, ↺ ↻ tourner, 🗑️ supprimer, ✕ désélectionner.</li>
+        <li><b>Bibliothèque</b> à droite : touche une pièce (monstre, torche, coffre, pilier, tonneau…) pour l'ajouter au centre de la vue, puis déplace-la.</li>
+        <li><b>Glisse le fond</b> pour déplacer la vue ; deux doigts pour la tourner et zoomer.</li>
         <li>Chaque donjon (🗺️ 1/2 ›) a sa propre carte sauvegardée séparément sur ce téléphone. <b>💾 Sauvegarder</b> force la sauvegarde.</li>
       </ul>
 

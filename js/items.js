@@ -1,6 +1,6 @@
 // Construction des éléments de la carte (createItem) et du personnage (createCharacter).
 import * as THREE from 'three';
-import { ITEM_TYPES, geo, add, rockGeometry, addBeamDefs } from './builders.js';
+import { ITEM_TYPES, geo, add } from './builders.js';
 
 export function createItem(type, M) {
   const g = new THREE.Group();
@@ -215,228 +215,85 @@ export function createItem(type, M) {
       break;
     }
     case 'herse': {
-      const post = geo('hersePost', () => { const b = new THREE.BoxGeometry(0.7, 5.2, 0.9); b.translate(0, 2.6, 0); scaleBoxUV(b, 0.5, 0.5); return b; });
-      add(g, post, M.stone, -2.8, 0, 0);
-      add(g, post, M.stone, 2.8, 0, 0);
-      const lintel = geo('herseLintel', () => { const b = new THREE.BoxGeometry(6.6, 0.8, 1.15); b.translate(0, 0.4, 0); scaleBoxUV(b, 0.5, 0.5); return b; });
-      add(g, lintel, M.stone, 0, 5.2, 0);
+      // grille de fer entre deux piliers de pierre : elle descend sous le sol quand elle s'ouvre
+      const post = geo('hersePost', () => new THREE.BoxGeometry(0.3, 1.9, 0.46));
+      add(g, post, M.stone, -0.85, 0.95, 0);
+      add(g, post, post, M.stone, 0.85, 0.95, 0);
+      add(g, geo('herseCap', () => new THREE.BoxGeometry(0.38, 0.12, 0.54)), M.stoneDark, -0.85, 1.92, 0);
+      add(g, geo('herseCap', () => new THREE.BoxGeometry(0.38, 0.12, 0.54)), M.stoneDark, 0.85, 1.92, 0);
       const bars = new THREE.Group(); g.add(bars);
-      const bar = geo('herseBar', () => { const c = new THREE.CylinderGeometry(0.075, 0.075, 4.9, 6); c.translate(0, 2.45, 0); return c; });
-      for (let i = -4; i <= 4; i++) add(bars, bar, M.darkMetal, i * 0.56, 0.05, 0);
-      const rail = geo('herseRail', () => new THREE.BoxGeometry(5.1, 0.14, 0.16));
-      for (const y of [0.5, 1.9, 3.3, 4.6]) add(bars, rail, M.darkMetal, 0, y, 0);
-      const point = geo('hersePoint', () => { const c = new THREE.ConeGeometry(0.11, 0.36, 6); c.rotateX(Math.PI); c.translate(0, -0.18, 0); return c; });
-      for (let i = -4; i <= 4; i++) add(bars, point, M.darkMetal, i * 0.56, 0.05, 0);
+      const bar = geo('herseBar', () => { const c = new THREE.CylinderGeometry(0.048, 0.048, 1.8, 6); c.translate(0, 0.9, 0); return c; });
+      for (let i = -3; i <= 3; i++) add(bars, bar, M.darkMetal, i * 0.22, 0.0, 0);
+      const rail = geo('herseRail', () => new THREE.BoxGeometry(1.4, 0.075, 0.1));
+      for (const y of [0.32, 0.95, 1.58]) add(bars, rail, M.darkMetal, 0, y, 0);
+      const point = geo('hersePoint', () => { const c = new THREE.ConeGeometry(0.07, 0.22, 6); c.rotateX(Math.PI); c.translate(0, -0.11, 0); return c; });
+      for (let i = -3; i <= 3; i++) add(bars, point, M.rust, i * 0.22, 0.02, 0);
       g.userData.anim = { bars, kind: 'herse' };
       break;
     }
     case 'sortie': {
-      const pillar = geo('exitPillar', () => { const c = new THREE.CylinderGeometry(0.32, 0.4, 3.6, 8); c.translate(0, 1.8, 0); scaleCylUV(c, 2, 2); return c; });
-      add(g, pillar, M.portalStone, -1.7, 0, 0);
-      add(g, pillar, M.portalStone, 1.7, 0, 0);
-      add(g, geo('exitArch', () => new THREE.TorusGeometry(1.7, 0.32, 8, 20, Math.PI)), M.portalStone, 0, 3.4, 0);
-      const dm = add(g, geo('exitDisc', () => new THREE.CircleGeometry(1.5, 28)), M.portal, 0, 3.4, 0.02);
+      // arche de sortie : pierre sombre et disque de portail violet
+      const pillar = geo('exitPillar', () => { const c = new THREE.CylinderGeometry(0.11, 0.15, 0.85, 8); c.translate(0, 0.42, 0); return c; });
+      add(g, pillar, M.portalStone, -0.64, 0, 0);
+      add(g, pillar, pillar, M.portalStone, 0.64, 0, 0);
+      add(g, geo('exitArch', () => new THREE.TorusGeometry(0.64, 0.12, 8, 20, Math.PI)), M.portalStone, 0, 0.85, 0);
+      const dm = add(g, geo('exitDisc', () => new THREE.CircleGeometry(0.56, 28)), M.portal, 0, 0.85, 0.03);
       dm.castShadow = false;
-      const ringG = geo('exitRing', () => new THREE.TorusGeometry(0.55, 0.045, 6, 24));
-      add(g, ringG, M.gem, 0, 3.4, 0.1);
-      add(g, ringG, M.gem, 0, 3.4, 0.12, 0, 0, 0, 1.47, 1.47, 1);
-      add(g, ringG, M.gem, 0, 3.4, 0.14, 0, 0, 0, 1.94, 1.94, 1);
-      add(g, geo('exitBase', () => { const b = new THREE.BoxGeometry(4.4, 0.35, 1.5); b.translate(0, 0.175, 0); scaleBoxUV(b, 0.6, 0.6); return b; }), M.portalStone, 0, 0, 0);
+      const ringG = geo('exitRing', () => new THREE.TorusGeometry(0.24, 0.035, 6, 22));
+      add(g, ringG, M.gem, 0, 0.85, 0.09);
+      add(g, ringG, ringG, M.gem, 0, 0.85, 0.1, 0, 0, 0, 1.55, 1.55, 1);
+      add(g, geo('exitBase', () => new THREE.BoxGeometry(1.7, 0.12, 0.7)), M.portalStone, 0, 0.06, 0);
+      add(g, geo('exitRune', () => new THREE.BoxGeometry(0.16, 0.1, 0.16)), M.gem, -0.64, 0.9, 0.13);
+      add(g, geo('exitRune', () => new THREE.BoxGeometry(0.16, 0.1, 0.16)), M.gem, 0.64, 0.9, 0.13);
       g.userData.anim = { kind: 'sortie' };
       break;
     }
-    case 'arbre': {
-      const trunk = geo('trunk', () => {
-        const t = new THREE.CylinderGeometry(0.26, 0.46, 4.0, 8, 4);
-        t.translate(0, 2.0, 0);
-        const uv = t.attributes.uv;
-        for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) * 2, uv.getY(i) * 2.5);
-        t.setAttribute('uv2', t.attributes.uv.clone());
-        return t;
-      });
-      add(g, trunk, M.bark);
-      const branch = geo('branch', () => { const b = new THREE.CylinderGeometry(0.09, 0.18, 1.9, 6); b.translate(0, 0.95, 0); return b; });
-      add(g, branch, M.bark, 0.45, 3.0, 0.1, 0, 0, -0.75);
-      add(g, branch, M.bark, -0.5, 3.2, -0.15, 0.2, 0.5, 0.8);
-      const blobA = geo('blobA', () => { const b = new THREE.IcosahedronGeometry(1.75, 1); b.setAttribute('uv2', b.attributes.uv.clone()); return b; });
-      const blobB = geo('blobB', () => { const b = new THREE.IcosahedronGeometry(1.25, 1); b.setAttribute('uv2', b.attributes.uv.clone()); return b; });
-      const mats = [M.leaves, M.leavesGold, M.leavesDeep];
-      const lm = mats[Math.floor((g.id * 0.618) % 1 * 3) % 3];
-      add(g, blobA, lm, 0, 5.4, 0, 0, 0, 0, 1.0, 0.9, 1.0);
-      add(g, blobB, lm, 1.25, 4.5, 0.5, 0.4, 0.5, 0, 1, 0.9, 1);
-      add(g, blobB, lm, -1.1, 4.7, -0.7, 0.2, 1.2, 0.3, 1.05, 0.95, 1);
-      add(g, blobB, lm, 0.1, 6.5, -0.2, 0.6, 0.2, 0.2, 0.9, 0.8, 0.9);
+    case 'torche': {
+      // brasero de pierre et de fer, flamme vacillante
+      add(g, geo('torBase', () => new THREE.CylinderGeometry(0.17, 0.22, 0.2, 8)), M.stoneDark, 0, 0.1, 0);
+      add(g, geo('torStem', () => new THREE.CylinderGeometry(0.055, 0.075, 0.52, 8)), M.darkMetal, 0, 0.46, 0);
+      add(g, geo('torBowl', () => new THREE.CylinderGeometry(0.24, 0.15, 0.18, 10)), M.darkMetal, 0, 0.8, 0);
+      add(g, geo('torCoal', () => { const s = new THREE.SphereGeometry(0.17, 8, 6); s.scale(1, 0.55, 1); return s; }), M.rust, 0, 0.89, 0);
+      const flame = new THREE.Group(); flame.position.set(0, 0.94, 0); g.add(flame);
+      const f1 = add(flame, geo('torFlame', () => { const c = new THREE.ConeGeometry(0.14, 0.42, 7); c.translate(0, 0.21, 0); return c; }), M.flame, 0, 0, 0);
+      const f2 = add(flame, geo('torFlame2', () => { const c = new THREE.ConeGeometry(0.075, 0.26, 6); c.translate(0, 0.13, 0); return c; }), M.lampGlow, 0.04, 0.02, 0.03);
+      f1.castShadow = false; f2.castShadow = false;
+      g.userData.anim = { flame, kind: 'torche', phase: (g.id || 0) * 1.7 };
       break;
     }
-    case 'sapin': {
-      const trunk = geo('pineTrunk', () => { const t = new THREE.CylinderGeometry(0.2, 0.34, 2.4, 7); t.translate(0, 1.2, 0); t.setAttribute('uv2', t.attributes.uv.clone()); return t; });
-      add(g, trunk, M.bark);
-      const cone = geo('cone', () => { const c = new THREE.ConeGeometry(1.65, 2.6, 9, 1); c.setAttribute('uv2', c.attributes.uv.clone()); return c; });
-      add(g, cone, M.leavesDeep, 0, 2.7, 0, 0, 0, 0, 1.0, 1.0, 1.0);
-      add(g, cone, M.leavesDeep, 0, 4.0, 0, 0, 0.4, 0, 0.8, 0.95, 0.8);
-      add(g, cone, M.leavesDeep, 0, 5.2, 0, 0, 0.8, 0, 0.58, 0.9, 0.58);
-      add(g, cone, M.leaves, 0, 6.2, 0, 0, 0.2, 0, 0.36, 0.8, 0.36);
+    case 'pilier': {
+      add(g, geo('pilBase', () => new THREE.BoxGeometry(0.64, 0.14, 0.64)), M.stoneDark, 0, 0.07, 0);
+      add(g, geo('pilShaft', () => new THREE.CylinderGeometry(0.23, 0.26, 1.2, 10)), M.stone, 0, 0.76, 0);
+      add(g, geo('pilCap', () => new THREE.BoxGeometry(0.68, 0.14, 0.68)), M.stoneDark, 0, 1.44, 0);
       break;
     }
-    case 'rocher': {
-      const r1 = geo('rock1', () => rockGeometry(1.7, 1));
-      const r2 = geo('rock2', () => rockGeometry(5.3, 0));
-      add(g, r1, M.rock, 0, 0.85, 0, 0, 0.4, 0);
-      add(g, r2, M.rock, 1.1, 0.4, 0.5, 0, 1.3, 0, 0.62, 0.7, 0.62);
-      add(g, r2, M.rock, -0.9, 0.3, -0.6, 0, 2.1, 0, 0.45, 0.55, 0.45);
+    case 'tonneau': {
+      add(g, geo('barBody', () => new THREE.CylinderGeometry(0.3, 0.27, 0.74, 12)), M.chestWood, 0, 0.37, 0);
+      add(g, geo('barTop', () => new THREE.CylinderGeometry(0.26, 0.26, 0.03, 12)), M.wood, 0, 0.75, 0);
+      const hoop = geo('barHoop', () => new THREE.TorusGeometry(0.305, 0.026, 5, 16));
+      for (const y of [0.12, 0.37, 0.63]) add(g, hoop, M.darkMetal, 0, y, 0, Math.PI / 2, 0, 0);
       break;
     }
-    case 'buisson': {
-      const b = geo('bush', () => { const s = new THREE.IcosahedronGeometry(0.62, 1); s.setAttribute('uv2', s.attributes.uv.clone()); return s; });
-      add(g, b, M.leaves, 0, 0.42, 0, 0, 0, 0, 1.1, 0.85, 1.1);
-      add(g, b, M.leavesDeep, 0.5, 0.3, 0.2, 0.3, 0.7, 0, 0.78, 0.7, 0.78);
-      add(g, b, M.leavesGold, -0.42, 0.3, -0.25, 0.2, 1.4, 0, 0.72, 0.66, 0.72);
+    case 'caisse': {
+      add(g, geo('crateBox', () => new THREE.BoxGeometry(0.62, 0.6, 0.62)), M.chestWood, 0, 0.3, 0);
+      const rim = geo('crateRim', () => new THREE.BoxGeometry(0.68, 0.075, 0.68));
+      add(g, rim, M.wood, 0, 0.06, 0);
+      add(g, rim, M.wood, 0, 0.57, 0);
+      add(g, geo('crateSlat', () => new THREE.BoxGeometry(0.66, 0.06, 0.1)), M.wood, 0, 0.3, 0.3);
+      add(g, geo('crateSlat2', () => new THREE.BoxGeometry(0.1, 0.06, 0.66)), M.wood, 0.3, 0.6, 0, 0, 0, 0);
       break;
     }
-    case 'mur': {
-      const wall = geo('wall', () => {
-        const b = new THREE.BoxGeometry(6, 3.0, 1.15);
-        b.translate(0, 1.5, 0);
-        scaleBoxUV(b, 0.55, 0.55);
-        return b;
-      });
-      add(g, wall, M.stone);
-      const merlon = geo('merlon', () => { const b = new THREE.BoxGeometry(0.75, 0.7, 1.15); b.translate(0, 0.35, 0); scaleBoxUV(b, 0.55, 0.55); return b; });
-      for (let i = -2; i <= 2; i++) add(g, merlon, M.stone, i * 1.3, 3.0, 0);
-      break;
-    }
-    case 'tour': {
-      const body = geo('towerBody', () => { const c = new THREE.CylinderGeometry(2.4, 2.75, 11, 14, 6, false); c.translate(0, 5.5, 0); scaleCylUV(c, 3, 4); return c; });
-      add(g, body, M.stone);
-      const rim = geo('towerRim', () => { const c = new THREE.CylinderGeometry(2.95, 2.6, 1.0, 14, 1); c.translate(0, 11.4, 0); scaleCylUV(c, 3, 1); return c; });
-      add(g, rim, M.stone);
-      const merlon = geo('towerMerlon', () => { const b = new THREE.BoxGeometry(0.75, 0.85, 0.5); b.translate(0, 0.42, 0); scaleBoxUV(b, 0.6, 0.6); return b; });
-      for (let i = 0; i < 10; i++) {
-        const a = (i / 10) * Math.PI * 2;
-        add(g, merlon, M.stone, Math.sin(a) * 2.72, 11.9, Math.cos(a) * 2.72, 0, a, 0);
-      }
-      const roof = geo('towerRoof', () => { const c = new THREE.ConeGeometry(2.45, 3.4, 14, 1); c.translate(0, 1.7, 0); scaleCylUV(c, 4, 2); return c; });
-      add(g, roof, M.roof, 0, 12.1, 0);
-      const slit = geo('slit', () => new THREE.BoxGeometry(0.42, 1.1, 0.2));
-      add(g, slit, M.lampGlow, 0, 5.0, 2.72, 0, 0, 0);
-      add(g, slit, M.lampGlow, 2.2, 8.2, 0.9, 0, Math.PI / 2 + 0.4, 0);
-      add(g, slit, M.lampGlow, -2.1, 3.2, -1.2, 0, -Math.PI / 2 - 0.5, 0);
-      break;
-    }
-    case 'donjon': {
-      const keep = geo('keep', () => { const b = new THREE.BoxGeometry(8.5, 11, 6.5); b.translate(0, 5.5, 0); scaleBoxUV(b, 0.55, 0.55); return b; });
-      add(g, keep, M.stone);
-      const roof = geo('keepRoof', () => { const c = new THREE.ConeGeometry(6.4, 5.2, 4, 1); c.rotateY(Math.PI / 4); c.translate(0, 2.6, 0); scaleCylUV(c, 3, 2); return c; });
-      add(g, roof, M.roof, 0, 11.0, 0, 0, 0, 0, 1.02, 1.0, 0.82);
-      const turret = geo('turret', () => { const c = new THREE.CylinderGeometry(1.5, 1.65, 13.5, 12, 4); c.translate(0, 6.75, 0); scaleCylUV(c, 2.5, 4); return c; });
-      add(g, turret, M.stone, -4.4, 0, 1.4);
-      add(g, turret, M.stone, 4.4, 0, 1.4);
-      const tRoof = geo('turretRoof', () => { const c = new THREE.ConeGeometry(1.9, 3.4, 12, 1); c.translate(0, 1.7, 0); scaleCylUV(c, 3, 2); return c; });
-      add(g, tRoof, M.roof, -4.4, 13.5, 1.4);
-      add(g, tRoof, M.roof, 4.4, 13.5, 1.4);
-      const win = geo('keepWin', () => new THREE.BoxGeometry(0.8, 1.6, 0.2));
-      add(g, win, M.lampGlow, -2.2, 6.0, 3.3);
-      add(g, win, M.lampGlow, 2.2, 6.0, 3.3);
-      add(g, win, M.lampGlow, 0, 8.6, 3.3);
-      // vitrail du donjon (translucide, à contre-jour)
-      const glass = geo('keepGlass', () => { const p = new THREE.PlaneGeometry(2.2, 2.8); p.setAttribute('uv2', p.attributes.uv.clone()); return p; });
-      const gm = add(g, glass, M.glass, 0, 4.4, 3.28);
-      gm.castShadow = false; gm.receiveShadow = false;
-      // porterie
-      const door = geo('keepDoor', () => new THREE.BoxGeometry(2.0, 3.2, 0.3));
-      add(g, door, M.wood, 0, 1.6, 3.25);
-      addBeamDefs(g, [{ kind: 'sun', pos: [0, 4.4, 3.6], radiusTop: 0.9, radiusBottom: 2.6, length: 11, color: [1.0, 0.6, 0.32], intensity: 0.42 }]);
-      break;
-    }
-    case 'portail': {
-      const pillar = geo('gatePillar', () => { const b = new THREE.BoxGeometry(1.6, 6.4, 1.8); b.translate(0, 3.2, 0); scaleBoxUV(b, 0.5, 0.5); return b; });
-      add(g, pillar, M.stone, -2.5, 0, 0);
-      add(g, pillar, M.stone, 2.5, 0, 0);
-      const lintel = geo('gateLintel', () => { const b = new THREE.BoxGeometry(7.0, 1.5, 2.1); b.translate(0, 0.75, 0); scaleBoxUV(b, 0.5, 0.5); return b; });
-      add(g, lintel, M.stone, 0, 6.4, 0);
-      const arch = geo('gateArch', () => { const t = new THREE.TorusGeometry(1.85, 0.42, 6, 14, Math.PI); t.setAttribute('uv2', t.attributes.uv.clone()); return t; });
-      add(g, arch, M.stoneDark, 0, 4.4, 0, 0, 0, 0);
-      const merlon = geo('gateMerlon', () => { const b = new THREE.BoxGeometry(0.8, 0.75, 2.1); b.translate(0, 0.37, 0); scaleBoxUV(b, 0.5, 0.5); return b; });
-      for (let i = -2; i <= 2; i++) add(g, merlon, M.stone, i * 1.4, 7.9, 0);
-      const door = geo('gateDoor', () => new THREE.BoxGeometry(3.4, 4.6, 0.25));
-      add(g, door, M.wood, 0, 2.3, -0.35);
-      // grille dorée
-      for (let i = -3; i <= 3; i++) add(g, geo('bar', () => new THREE.CylinderGeometry(0.07, 0.07, 4.4, 6)), M.darkMetal, i * 0.48, 2.3, 0.4);
-      break;
-    }
-    case 'vitrail': {
-      const frame = geo('glassFrame', () => { const b = new THREE.BoxGeometry(4.4, 0.42, 0.5); b.translate(0, 0.21, 0); scaleBoxUV(b, 0.6, 0.6); return b; });
-      const post = geo('glassPost', () => { const b = new THREE.BoxGeometry(0.46, 5.6, 0.5); b.translate(0, 2.8, 0); scaleBoxUV(b, 0.6, 0.6); return b; });
-      add(g, frame, M.stoneDark, 0, 0, 0);
-      add(g, frame, M.stoneDark, 0, 5.4, 0, 0, 0, 0, 0.9, 1.0, 1.0);
-      add(g, post, M.stoneDark, -2.0, 0, 0);
-      add(g, post, M.stoneDark, 2.0, 0, 0);
-      const pane = geo('glassPane', () => { const p = new THREE.PlaneGeometry(3.6, 5.0); p.translate(0, 2.7, 0); p.setAttribute('uv2', p.attributes.uv.clone()); return p; });
-      const pane2 = add(g, pane, M.glass, 0, 0, 0);
-      pane2.castShadow = false; pane2.receiveShadow = false;
-      // cadre de plomb derrière
-      add(g, geo('glassBack', () => { const p = new THREE.BoxGeometry(3.6, 0.12, 0.12); return p; }), M.darkMetal, 0, 2.7, -0.05);
-      addBeamDefs(g, [{ kind: 'sun', pos: [0, 2.8, 0.15], radiusTop: 1.15, radiusBottom: 3.1, length: 13, color: [1.0, 0.62, 0.34], intensity: 0.5 }]);
-      break;
-    }
-    case 'phare': {
-      const band = geo('lhBand', () => { const c = new THREE.CylinderGeometry(1.75, 2.15, 2.3, 14, 1); c.translate(0, 1.15, 0); scaleCylUV(c, 4, 1); return c; });
-      const mats = [M.white, M.red];
-      for (let i = 0; i < 5; i++) add(g, band, mats[i % 2], 0, i * 2.3, 0, 0, 0, 0, 1 - i * 0.075, 1, 1 - i * 0.075);
-      add(g, geo('lhBase', () => { const c = new THREE.CylinderGeometry(2.7, 3.0, 0.8, 14); c.translate(0, 0.4, 0); scaleCylUV(c, 4, 1); return c; }), M.stone, 0, 0, 0);
-      add(g, geo('lhGallery', () => { const c = new THREE.CylinderGeometry(1.9, 1.6, 0.35, 14); c.translate(0, 0.17, 0); return c; }), M.darkMetal, 0, 11.8, 0);
-      const lamp = add(g, geo('lhLamp', () => new THREE.CylinderGeometry(1.0, 1.0, 1.7, 8)), M.lampGlow, 0, 12.9, 0);
-      lamp.castShadow = false;
-      add(g, geo('lhCap', () => { const c = new THREE.ConeGeometry(1.45, 1.6, 10); c.translate(0, 0.8, 0); return c; }), M.darkMetal, 0, 13.75, 0);
-      add(g, geo('lhBall', () => new THREE.SphereGeometry(0.22, 8, 6)), M.gold, 0, 15.4, 0);
-      addBeamDefs(g, [{ kind: 'lighthouse', pos: [0, 12.9, 0], length: 38, radiusTop: 0.7, radiusBottom: 6.0, color: [1.0, 0.85, 0.55], intensity: 0.34 }]);
-      break;
-    }
-    case 'dragon': {
-      const hide = ((g.id * 0.371) % 1) > 0.5 ? M.dragonGreen : M.dragon;
-      const bodyGeo = geo('dragonBody', () => new THREE.SphereGeometry(1, 14, 10));
-      add(g, bodyGeo, hide, 0, 2.1, 0, 0, 0, 0, 0.95, 0.9, 2.2);
-      add(g, bodyGeo, M.dragonBelly, 0, 1.75, 0.2, 0, 0, 0, 0.72, 0.55, 1.85);
-      // cou et tête
-      add(g, bodyGeo, hide, 0, 2.75, 1.45, 0, 0, 0, 0.55, 0.6, 0.8);
-      add(g, bodyGeo, hide, 0, 3.45, 2.0, 0, 0, 0, 0.48, 0.55, 0.72);
-      add(g, geo('dragonHead', () => { const b = new THREE.BoxGeometry(0.72, 0.62, 1.25); b.translate(0, 0, 0.3); return b; }), hide, 0, 3.95, 2.5, -0.18, 0, 0);
-      add(g, bodyGeo, M.dragonBelly, 0, 3.85, 3.0, 0, 0, 0, 0.34, 0.26, 0.52);
-      add(g, geo('horn', () => { const c = new THREE.ConeGeometry(0.1, 0.7, 6); c.translate(0, 0.35, 0); return c; }), M.gold, -0.24, 4.28, 2.5, 0.55, 0, 0.25);
-      add(g, geo('horn', () => { const c = new THREE.ConeGeometry(0.1, 0.7, 6); c.translate(0, 0.35, 0); return c; }), M.gold, 0.24, 4.28, 2.5, 0.55, 0, -0.25);
-      add(g, geo('eye', () => new THREE.SphereGeometry(0.075, 8, 6)), M.eye, -0.33, 4.05, 3.05);
-      add(g, geo('eye', () => new THREE.SphereGeometry(0.075, 8, 6)), M.eye, 0.33, 4.05, 3.05);
-      // queue
-      add(g, bodyGeo, hide, 0, 1.8, -2.2, 0.3, 0, 0, 0.55, 0.55, 1.1);
-      add(g, bodyGeo, hide, 0, 1.35, -3.3, 0.45, 0, 0, 0.36, 0.36, 0.9);
-      add(g, geo('tailTip', () => { const c = new THREE.ConeGeometry(0.26, 1.3, 6); c.translate(0, 0.65, 0); return c; }), hide, 0, 1.0, -4.1, 1.15, 0, 0);
-      // pattes
-      const leg = geo('dragonLeg', () => { const c = new THREE.CylinderGeometry(0.2, 0.26, 1.3, 7); c.translate(0, 0.65, 0); return c; });
-      add(g, leg, hide, -0.7, 0.05, 1.15, 0.12, 0, -0.18);
-      add(g, leg, hide, 0.7, 0.05, 1.15, 0.12, 0, 0.18);
-      add(g, leg, hide, -0.75, 0.05, -1.25, -0.2, 0, -2.95);
-      add(g, leg, hide, 0.75, 0.05, -1.25, -0.2, 0, 2.95);
-      // ailes
-      const wingGeo = geo('wing', () => {
-        const s = new THREE.Shape();
-        s.moveTo(0, 0); s.lineTo(2.9, 1.5); s.lineTo(4.4, 0.6); s.lineTo(3.7, -0.5); s.lineTo(2.4, -1.0); s.lineTo(1.6, -1.6); s.lineTo(0, -0.6); s.closePath();
-        const eg = new THREE.ExtrudeGeometry(s, { depth: 0.07, bevelEnabled: false });
-        eg.setAttribute('uv2', eg.attributes.uv.clone());
-        return eg;
-      });
-      const wingL = new THREE.Group(); wingL.position.set(-0.62, 2.72, 0.65); g.add(wingL);
-      add(wingL, wingGeo, hide, 0, 0, 0, 0.2, -Math.PI / 2 + 0.25, 0.35, 0.72, 0.68, 0.72);
-      const wingR = new THREE.Group(); wingR.position.set(0.62, 2.72, 0.65); g.add(wingR);
-      add(wingR, wingGeo, hide, 0, 0, 0, 0.2, Math.PI / 2 - 0.25, -0.35, 0.72, 0.68, 0.72);
-      g.userData.anim = { wingL, wingR, phase: (g.id || 0) * 1.7 };
-      g.userData.hover = 0;
-      break;
-    }
-    case 'lanterne': {
-      add(g, geo('post', () => { const c = new THREE.CylinderGeometry(0.1, 0.14, 3.2, 8); c.translate(0, 1.6, 0); return c; }), M.darkMetal);
-      add(g, geo('arm', () => { const b = new THREE.BoxGeometry(0.9, 0.1, 0.1); b.translate(0.38, 0, 0); return b; }), M.darkMetal, 0, 3.15, 0);
-      add(g, geo('lamp', () => new THREE.BoxGeometry(0.42, 0.55, 0.42)), M.lampGlow, 0.72, 2.85, 0);
-      add(g, geo('lampCap', () => { const c = new THREE.ConeGeometry(0.4, 0.3, 4); c.rotateY(Math.PI / 4); c.translate(0, 0.15, 0); return c; }), M.darkMetal, 0.72, 3.12, 0);
+    case 'os': {
+      const boneG = geo('boneL', () => { const c = new THREE.CylinderGeometry(0.035, 0.035, 0.4, 6); c.rotateZ(Math.PI / 2); return c; });
+      const knobG = geo('boneK', () => new THREE.SphereGeometry(0.055, 7, 5));
+      const put = (y, ry) => {
+        const grp = new THREE.Group(); grp.position.set(0, y, 0.02); grp.rotation.y = ry; g.add(grp);
+        add(grp, boneG, M.bone, 0, 0, 0);
+        add(grp, knobG, M.bone, -0.21, 0.025, 0); add(grp, knobG, M.bone, -0.21, -0.025, 0);
+        add(grp, knobG, M.bone, 0.21, 0.025, 0); add(grp, knobG, M.bone, 0.21, -0.025, 0);
+      };
+      put(0.06, 0.4); put(0.06, 1.7);
+      add(g, geo('skullSmall', () => { const s = new THREE.SphereGeometry(0.11, 9, 7); s.scale(1, 0.9, 1.1); return s; }), M.bone, 0.16, 0.12, -0.12);
       break;
     }
     case 'statue': {
@@ -458,7 +315,6 @@ export function createItem(type, M) {
   // ombres et AO : tout reçoit les ombres, la sélection sera gérée par un anneau à part
   g.traverse(o => {
     if (o.isMesh) {
-      if (o.material === M.glass) { o.castShadow = false; o.receiveShadow = false; }
       if (o.geometry && !o.geometry.attributes.uv2 && o.geometry.attributes.uv) {
         o.geometry.setAttribute('uv2', o.geometry.attributes.uv.clone());
       }

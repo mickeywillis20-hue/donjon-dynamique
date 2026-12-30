@@ -1,42 +1,53 @@
 # Donjon Dynamique
 
-Un jeu 3D Three.js jouable **et** éditable, fait pour le téléphone de Julu (outils maison).
-Même moteur, même monde et même interface que Dynamic Dungeon Editor, avec un vrai jeu de donjon par-dessus.
+Un plateau de donjon 3D posé sur une table sombre, vu de haut, jouable et éditable au doigt. Outils maison de Julu.
 
-- Vue de derrière (caméra troisième personne, épaule) : un chevalier au bord d'un chemin forestier, un château, des gobelins, des squelettes, des chauves-souris, un ogre gardien, des lanternes colorées et une lagune.
-- Le chevalier marche au joystick ; la caméra tourne au doigt.
-- **Jeu** : ramasse la clé 🔑, ouvre les coffres 🧰 (dont un coffre verrouillé 🔐), prends l'or 💰, évite les pièges 🪤, bats les monstres avec l'épée (bouton ⚔️) et vaincs l'ogre 👹 : la herse ⛓️ se lève et la sortie 🌀 s'ouvre. Victoire, défaite, vie, clés, or.
-- **Éditeur** (bouton ✏️ Éditeur) : déplace librement chaque élément (monstres, coffres, clés, pièges, herse, sortie, arbres, rochers, murs, tours, donjon, portail, vitraux, phares, dragons, lanternes, statues) : sélection au toucher, glisser sur le plan, rotation, hauteur, échelle, ajout et suppression. Une lanterne sélectionnée montre sa **lumière** : couleur (9 pastilles), rayon, intensité. Elle éclaire vraiment autour d'elle et vacille.
-- **Deux donjons** (bouton 🗺️ 1/2 › en haut) : **Le Château** (l'ogre gardien 👹) et **La Crypte de l'Améthyste** (le roi squelette ☠️, un géant d'os couronné). Chacun a sa carte, son boss, sa herse, sa sortie et sa propre sauvegarde.
-- Chaque carte éditée est sauvegardée automatiquement dans le téléphone (localStorage). Rien n'est envoyé sur Internet.
-- Réglage de qualité **Auto / Bas / Moyen / Haut** ; en **Haut**, tous les effets graphiques sont actifs.
+## Ce que tu vois
 
-## Les effets graphiques
+- **Plateau** : un donjon en dalles de pierre bleu-gris, entouré de murs épais à chapeau clair, avec des salles et des couloirs. Le reste est noir (brouillard sombre).
+- **Torches** : des braseros de pierre et de fer avec une flamme qui vacille. Chacun éclaire vraiment autour de lui (halo + lumière colorée) : doré, pourpre, turquoise, etc.
+- **Miniatures** : un chevalier à l'armure d'acier (le héros), des gobelins, des squelettes, des chauves-souris, des coffres, une clé, de l'or, des pièges, des piliers, des tonneaux, des caisses, des os, des statues. Deux boss : l'**ogre gardien** 👹 et le **roi squelette** ☠️ (géant d'os couronné, cape pourpre et grande épée).
+- **Lumière** : une lumière du dessus, des torches qui éclairent, et des reflets sur le métal (armure, herse, or) grâce à un environnement réfléchissant.
 
-1. **Bruit procédural** : terrain déformé à plusieurs échelles (collines, rochers, bosses).
-2. **Cartes de relief** : normal maps procédurales sur la roche, les troncs, la pierre et les toits.
-3. **Rugosité** : armure chrome presque lisse, vitraux vernis, pierre et bois mats.
-4. **Occlusion ambiante** : AO précalculée dans les textures + ombres de contact sous le personnage.
-5. **Ciel HDRI** : ciel de fin de journée généré, éclairage et reflets par PMREM.
-6. **Ombres douces** : soleil bas, ombres longues, filtre doux (PCF doux).
-7. **Réflexion planaire** : la lagune est un miroir (2e rendu de la scène depuis sous la surface).
-8. **Translucidité** : les vitraux s'illuminent à contre-jour et laissent passer la lumière.
-9. **Particules** : poussière et feuilles à chaque pas, étincelles aux combats.
-10. **Lumière volumétrique** : faisceaux des phares et rayons du soleil à travers les vitraux.
-11. **Flou de mouvement** : accumulation d'images ; le personnage reste net, les bords de la carte filent.
-12. **Étalonnage** : ombres froides, lumières chaudes, halo et vignette.
-13. **Lanternes vivantes** : chaque lanterne allume une vraie lumière colorée qui vacille (rayon et intensité réglables).
+## Deux donjons à finir
+
+Bouton **🗺️ 1/2 ›** en haut : il passe d'un donjon à l'autre.
+
+1. **Le Château** 🏰 — l'ogre gardien 👹. La salle du boss est au nord.
+2. **La Crypte de l'Améthyste** 🪦 — le roi squelette ☠️, au sud. Torches pourpres près du boss et de la sortie.
+
+Règles : ramasse la clé 🔑, ouvre les coffres 🧰 (dont un coffre verrouillé 🔐), prends l'or 💰, évite les pièges 🪤, bats les monstres avec l'épée (bouton ⚔️). Tant que le boss vit, la **herse** ⛓️ est fermée et bloque le couloir de la salle du fond. Quand le boss est vaincu, la herse descend sous le sol : entre et touche le **portail de sortie** 🌀 pour gagner. Victoire, défaite, vie, clés, or.
+
+## Commandes
+
+- **Joystick** en bas à gauche (ou ZQSD / WASD / flèches). **⚔️** en bas à droite (ou Espace / F) : le chevalier vise tout seul le monstre le plus proche.
+- Glisse un doigt sur le plateau pour tourner la caméra, deux doigts pour zoomer.
+
+## Éditeur
+
+Bouton **✏️ Éditeur** en haut. Style du vrai éditeur : barre d'outils à gauche, panneau bleu nuit à droite, titres orange.
+
+- Touche un objet pour le sélectionner (anneau vert), **glisse-le** au doigt pour le déplacer sur les dalles.
+- Panneau **Objet sélectionné** : Rotation, Taille, **Teinte** (couleur), position, et pour une torche : couleur de lumière (9 pastilles), Rayon, Intensité.
+- Barre de gauche : 🎯 recentrer, ↺ ↻ tourner, 🗑️ supprimer, ✕ désélectionner.
+- **Bibliothèque** : touche une pièce pour l'ajouter au centre de la vue, puis place-la.
+- Glisse le fond pour déplacer la vue ; deux doigts pour tourner et zoomer.
+- **💾 Sauvegarder** et **↺ Carte de départ** (remet le plateau par défaut du donjon affiché).
+- Chaque donjon a sa propre carte, sauvegardée séparément dans le téléphone (localStorage). Rien n'est envoyé sur Internet.
+
+## Qualité
+
+Auto / Bas / Moyen / Haut. En **Bas** : pas d'ombres portées ni de lumières de torches (flammes et halos seulement). En **Moyen** : ombres 1024 et 3 torches. En **Haut** : ombres 2048 et 5 torches. La qualité Auto choisit selon l'appareil.
 
 ## Fichiers
 
-- `index.html`, `styles.css` : l'interface (mobile-first, en français)
-- `js/main.js` : moteur, jeu (monstres, combat, objets), éditeur, post-traitement
-- `js/terrain.js`, `js/noise.js` : relief et bruit procédural
-- `js/textures.js` : textures, cartes de normales/rugosité/AO, vitraux, ciel HDRI
-- `js/builders.js` : matériaux PBR et shaders
-- `js/items.js` : modèles 3D des éléments (monstres, coffres, pièges, herse, sortie, décor) et du chevalier
-- `sw.js`, `manifest.webmanifest`, `icons/` : installation sur l'écran d'accueil et hors ligne (icônes reprises de Dynamic Dungeon Editor)
+- `index.html`, `styles.css` : interface (jeu + éditeur)
+- `sw.js`, `manifest.webmanifest`, `icons/`, `icon.svg` : application hors ligne
+- `js/main.js` : plateau, caméra, jeu (règles, combat, objets), éditeur, sauvegarde
+- `js/builders.js` : catalogue des pièces, matériaux
+- `js/items.js` : modèles 3D (monstres, objets, décors, chevalier)
+- `js/textures.js` : textures procédurales (dalles, murs, table, halo, environnement)
 
-Tout est généré procéduralement : aucune image externe, aucun compte, aucun jeton.
+Trois.js 0.160 est chargé depuis le CDN jsDelivr (mis en cache par le service worker pour le hors ligne).
 
 Adresse : https://mickeywillis20-hue.github.io/donjon-dynamique/
